@@ -653,19 +653,24 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     Mitschnitt belegt: Der laufende Eintrag der Viertelstundenliste ist der Wert der Preisvariable (48,52). Ohne Einheit
     gibt es keine Preise, wie bei den Kosten. Verworfen: ein eigenes Auswahlfeld für Cent oder Euro (ein Feld mehr, und
     ein falscher Standard ergäbe hundertfache Preise).
-  - Ausgabe je Stunde als Mittel der Einträge, gewichtet mit ihrer Dauer; die Stundenmittel der Viertelstundenliste
-    sind die Stundenliste des Tibber-Moduls (im Test gegengeprüft). Viertelstunden einzeln wären mit den Preisen für morgen rund 140 Werte.
+  - Ausgabe je Stunde als Mittel der Einträge, gewichtet mit ihrer Dauer. Die Stundenliste des Tibber-Moduls ist das
+    auf zwei Stellen gerundete Mittel der Viertelstunden (im Test gegengeprüft); auf eine Stelle kann eine Stunde
+    deshalb um 0,1 abweichen, je nachdem, welche Liste eingetragen ist (06.12.2026 04:00: Mittel 43,8475, Stundenliste
+    43,85, also 43,9 gegen 43,8). Viertelstunden einzeln wären mit den Preisen für morgen 136 Werte.
     Günstigste und teuerste Zeit, Mittel und Fenster rechnen mit den Einträgen selbst, ab dem laufenden.
   - `hours` sucht je Tag das günstigste zusammenhängende Fenster, das an diesem Tag beginnt (Beginn jetzt oder am
     Anfang eines Eintrags), nur über lückenlos bekannte Preise (`windowAverage`). Je Tag, weil „morgen am günstigsten“
-    sonst ein Fenster von heute nennen könnte.
+    sonst ein Fenster von heute nennen könnte. Das Fenster darf in den Folgetag reichen, sobald dessen Preise bekannt
+    sind (am zweiten Mitschnitt heute „23:45 bis 02:45“); die Zeile nennt dann nur die Uhrzeiten.
   - Ein Eintrag mit leerem `level` ist ein Platzhalter: Eine ältere Fassung des Tibber-Moduls füllte den noch nicht
     veröffentlichten Folgetag mit `price` 0 und `level` '' (Liste vom 21.09.2025 im Mitschnitt). Ohne die Regel wäre 0
     der günstigste Preis.
   - Mit Raum, Etage, Name, `active_only` oder Zeitraum wird abgewiesen, die Absage nennt, was wegfallen muss. Vergangene
     Preise liefert die Vorschau nicht.
   - Der Selbsttest nennt eine Vorschau ohne Einheit, ohne Liste oder ohne kommende Preise (`forecastProblem`).
-  Mitschnitt `nuc_2026-12-05_preisvorschau.json`. Angenommen sind im Test nur eine Liste in Euro und eine abgeschnittene
+  Mitschnitte `nuc_2026-12-05_preisvorschau.json` (vormittags, nur heute) und `nuc_2026-12-05_preisvorschau-morgen.json`
+  (nachmittags mit den Preisen für morgen: zwei Tageszeilen, ein Fenster je Tag, nach Mitternacht wird der zweite Tag
+  „heute“; der Code blieb dabei unverändert). Angenommen sind im Test nur eine Liste in Euro und eine abgeschnittene
   Liste. Noch nicht: Diagramm der Preise in `show_chart`, die Stufe (`level`) des Tibber-Moduls, vergangene Preise aus
   dem Archiv des Strompreises über `type=price`. Tests `check-preisvorschau.php`, `check-module.php`.
 - **Kosten in Monatsscheiben, Nachtrag** (Code-Review 15.11.2026, Befunde 1 und 4): Mit den Scheiben fielen Monate ganz

@@ -16,7 +16,10 @@ declare(strict_types=1);
  *
  * Echt sind alle Listen und Werte. Verschoben wird nur die Uhr (wie in den anderen Tests über FakeBackend::$jetzt).
  * Angenommen und im Test so benannt: eine Liste in Euro und eine abgeschnittene Liste, beides gab es an keiner Anlage.
- * Eine Liste mit veröffentlichten Preisen für morgen fehlt noch als Mitschnitt (sie entsteht erst am Nachmittag).
+ *
+ * Mitschnitt nuc_2026-12-05_preisvorschau-morgen.json (nur gelesen, 05.12.2026 14:23): dieselben Listen #58189 und #51643
+ * am Nachmittag, nachdem die Preise für den 06.12.2026 veröffentlicht waren (10 und 24 Stunden, 40 und 96 Viertelstunden),
+ * dazu der aktuelle Preis #37532. Der letzte Abschnitt prüft daran die Antwort über zwei Tage.
  */
 
 require __DIR__ . '/pruefen.php';
@@ -265,5 +268,142 @@ foreach ([[['type' => 'price', 'hours' => 20], $viertel, $preis, $jetzt], [['typ
     $fehlend = array_merge($fehlend, $letzteAnlage->missing);
 }
 pruefe($fehlend === [] && !str_starts_with($r['text'], 'FEHLT'), 'jeder Text der Preisvorschau ist übersetzt: ' . json_encode(array_values(array_unique($fehlend)), JSON_UNESCAPED_UNICODE));
+
+/* --- Preise für morgen veröffentlicht (zweiter Mitschnitt) ------------------------------------------ */
+
+// Ab hier gilt der Mitschnitt vom Nachmittag; anlage() liest $mitschnitt
+$mitschnitt = fixture('nuc_2026-12-05_preisvorschau-morgen.json');
+$jetzt = (int)$mitschnitt['jetzt'];
+$heute = '2026-12-05';
+$morgen = '2026-12-06';
+$roh = static fn (int $id): array => json_decode((string)$mitschnitt['variablen'][(string)$id]['wert'], true, 512, JSON_THROW_ON_ERROR);
+$amTag = static fn (array $liste, string $tag): array => array_values(array_filter($liste, static fn (array $e): bool => date('Y-m-d', $e['start']) === $tag));
+$laufend = static fn (array $liste, int $ab): ?array => array_values(array_filter($liste, static fn (array $e): bool => $e['start'] <= $ab && $e['end'] > $ab))[0] ?? null;
+// Günstigste und teuerste Zeit, bei gleichem Preis die frühere
+$extreme = static function (array $liste) use ($zahl): string {
+    $tief = $hoch = $liste[0];
+    foreach ($liste as $e) {
+        $tief = $e['price'] < $tief['price'] ? $e : $tief;
+        $hoch = $e['price'] > $hoch['price'] ? $e : $hoch;
+    }
+    return sprintf('lowest %s at %s, highest %s at %s', $zahl((float)$tief['price']), date('H:i', $tief['start']), $zahl((float)$hoch['price']), date('H:i', $hoch['start']));
+};
+// Günstigstes Fenster, das an diesem Tag beginnt (jetzt oder am Anfang eines kommenden Eintrags); es darf in den Folgetag reichen
+$fensterTag = static function (array $kommend, string $tag, int $ab, float $laenge) use ($zahl): ?string {
+    $beginne = array_column(array_filter($kommend, static fn (array $e): bool => $e['start'] > $ab && date('Y-m-d', $e['start']) === $tag), 'start');
+    if (date('Y-m-d', $ab) === $tag) {
+        array_unshift($beginne, $ab);
+    }
+    $bestes = null;
+    foreach ($beginne as $beginn) {
+        $bis = $beginn + (int)round($laenge * 3600);
+        $summe = 0.0;
+        $gedeckt = 0;
+        foreach ($kommend as $e) {
+            $anteil = max(0, min($bis, $e['end']) - max($beginn, $e['start']));
+            $summe += $e['price'] * $anteil;
+            $gedeckt += $anteil;
+        }
+        if ($gedeckt === $bis - $beginn && ($bestes === null || $summe / $gedeckt < $bestes[2] - 1e-9)) {
+            $bestes = [$beginn, $bis, $summe / $gedeckt];
+        }
+    }
+    return $bestes === null ? null
+        : sprintf('Cheapest %s hour(s): %s to %s, average %s.', $zahl($laenge), $bestes[0] === $ab ? 'now' : date('H:i', $bestes[0]), date('H:i', $bestes[1]), $zahl($bestes[2]));
+};
+
+$rohStunden = $roh($stunden);
+$rohViertel = $roh($viertel);
+$jeTag = static fn (array $liste): array => [count($amTag($liste, $heute)), count($amTag($liste, $morgen)), count($liste)];
+pruefe($jeTag($rohStunden) === [10, 24, 34] && $jeTag($rohViertel) === [40, 96, 136] && date('Y-m-d H:i', $jetzt) === '2026-12-05 14:23',
+    'zweiter Mitschnitt: 10 und 24 Stunden, 40 und 96 Viertelstunden für heute und morgen: ' . json_encode([$jeTag($rohStunden), $jeTag($rohViertel), date('Y-m-d H:i', $jetzt)]));
+pruefe(array_filter(array_merge($rohStunden, $rohViertel), static fn (array $e): bool => ($e['level'] ?? '') === '' || $e['price'] <= 0) === [],
+    'die Einträge für morgen sind echte Preise, keine Platzhalter');
+
+foreach ([['Stundenliste', $stunden, ''], ['Viertelstunden', $viertel, ' The prices change every 15 minutes, the hours give their average.']] as [$name, $id, $zusatz]) {
+    $liste = $roh($id);
+    $kommend = $kommende($liste, $jetzt);
+    $r = frage(['type' => 'price'], $id, $preis, $jetzt);
+    $z = $zeilen($r);
+    $kopf = 'Electricity price for 34 hour(s) from 2026-12-05 14:00 to 2026-12-07 00:00, in ct/kWh, now ' . $zahl((float)($laufend($liste, $jetzt)['price'] ?? -1)) . '.' . $zusatz;
+    pruefe(!$r['isError'] && $z[0] === $kopf, $name . ' über zwei Tage, Kopfzeile: ' . $z[0] . ' // erwartet: ' . $kopf);
+    foreach ([[1, 'Today', $heute], [2, 'Tomorrow', $morgen]] as [$nr, $wort, $tag]) {
+        $tagKommend = $amTag($kommend, $tag);
+        $erwartet = sprintf('%s (%s): %s, average %s. %s', $wort, $tag, $extreme($tagKommend), $zahl($mittel($tagKommend)), $jeStunde($amTag($liste, $tag), $jetzt));
+        pruefe(($z[$nr] ?? '') === $erwartet, $name . ', Zeile „' . $wort . '“: ' . ($z[$nr] ?? '') . ' // erwartet: ' . $erwartet);
+    }
+    pruefe(count($z) === 3 && !str_contains($r['text'], 'No prices for tomorrow yet.'), $name . ': zwei Tageszeilen, keine Zeile zu fehlenden Preisen: ' . count($z) . ' Zeilen');
+    pruefe($r['problem'] === null, $name . ': kein Problem für den Selbsttest: ' . json_encode($r['problem']));
+
+    $r = frage(['type' => 'price', 'hours' => 3], $id, $preis, $jetzt);
+    $z = $zeilen($r);
+    $fensterHeute = (string)$fensterTag($kommend, $heute, $jetzt, 3.0);
+    $fensterMorgen = (string)$fensterTag($kommend, $morgen, $jetzt, 3.0);
+    pruefe(!$r['isError'] && str_contains($z[1] ?? '', '. ' . $fensterHeute . ' Per hour: ') && str_starts_with($fensterHeute, 'Cheapest 3 hour(s): '),
+        $name . ', hours=3, Fenster heute: ' . mb_substr($z[1] ?? $r['text'], 0, 160) . ' // erwartet: ' . $fensterHeute);
+    pruefe(str_contains($z[2] ?? '', '. ' . $fensterMorgen . ' Per hour: ') && str_starts_with($fensterMorgen, 'Cheapest 3 hour(s): ') && !str_contains($fensterMorgen, 'now'),
+        $name . ', hours=3, Fenster morgen: ' . mb_substr($z[2] ?? '', 0, 160) . ' // erwartet: ' . $fensterMorgen);
+    pruefe(substr_count($r['text'], 'Cheapest 3 hour(s): ') === 2 && count($z) === 3, $name . ', hours=3: je Tag genau ein Fenster, sonst keine Zeile: ' . substr_count($r['text'], 'Cheapest') . ' Fenster, ' . count($z) . ' Zeilen');
+}
+pruefe($zahl((float)$laufend($rohViertel, $jetzt)['price']) === $zahl((float)$mitschnitt['variablen'][(string)$preis]['wert']), 'Gegenprobe: „now“ der Viertelstunden ist der Wert der Preisvariable im Mitschnitt: '
+    . json_encode([$laufend($rohViertel, $jetzt)['price'], $mitschnitt['variablen'][(string)$preis]['wert']]));
+// Gegenprobe über beide Tage: Die Stundenliste des Tibber-Moduls ist das auf zwei Stellen gerundete Mittel der Viertelstunden.
+// Auf eine Stelle gekürzt weicht deshalb eine Stunde ab (06.12. 04:00: Mittel 43.8475, Stundenliste 43.85, also 43.9 gegen 43.8);
+// das ist doppelt gerundet und liegt an den Daten, jede Liste wird für sich richtig wiedergegeben.
+$summeJeStunde = [];
+foreach ($rohViertel as $e) {
+    $stunde = $e['start'] - ($e['start'] + (int)date('Z', $e['start'])) % 3600;
+    $summeJeStunde[$stunde] = ($summeJeStunde[$stunde] ?? 0.0) + $e['price'] * ($e['end'] - $e['start']) / 3600;
+}
+$ungenau = $andereStelle = [];
+foreach ($rohStunden as $e) {
+    $mittelDerStunde = $summeJeStunde[$e['start']] ?? -1.0;
+    if (abs($mittelDerStunde - $e['price']) > 0.005 + 1e-9) {
+        $ungenau[] = date('Y-m-d H:i', $e['start']);
+    }
+    if ($zahl($mittelDerStunde) !== $zahl((float)$e['price'])) {
+        $andereStelle[] = date('Y-m-d H:i', $e['start']) . ' ' . $zahl($mittelDerStunde) . '/' . $zahl((float)$e['price']);
+    }
+}
+pruefe(count($summeJeStunde) === 34 && $ungenau === [], 'Gegenprobe über beide Tage: Die Stundenliste ist das auf zwei Stellen gerundete Mittel der Viertelstunden: ' . json_encode($ungenau));
+pruefe($andereStelle === ['2026-12-06 04:00 43.8/43.9'], 'auf eine Stelle weicht nur die doppelt gerundete Stunde ab: ' . json_encode($andereStelle));
+
+// Ein Fenster, das heute beginnt, darf in den Folgetag reichen: um 23:10 enden drei Stunden erst morgen
+$spaet = (int)strtotime('2026-12-05 23:10:00');
+$kommend = $kommende($rohViertel, $spaet);
+$r = frage(['type' => 'price', 'hours' => 3], $viertel, $preis, $spaet);
+$z = $zeilen($r);
+$fensterHeute = (string)$fensterTag($kommend, $heute, $spaet, 3.0);
+pruefe(!$r['isError'] && str_contains($z[1] ?? '', '. ' . $fensterHeute . ' Per hour: 23:00 ') && preg_match('/^Cheapest 3 hour\(s\): (now|23:\d\d) to 02:\d\d, /', $fensterHeute) === 1,
+    'um 23:10 reicht das Fenster von heute in den Folgetag: ' . mb_substr($z[1] ?? $r['text'], 0, 160) . ' // erwartet: ' . $fensterHeute);
+$fensterMorgen = (string)$fensterTag($kommend, $morgen, $spaet, 3.0);
+pruefe(str_contains($z[2] ?? '', '. ' . $fensterMorgen . ' Per hour: 00:00 ') && $fensterMorgen !== '', 'um 23:10, Fenster morgen: ' . mb_substr($z[2] ?? '', 0, 160) . ' // erwartet: ' . $fensterMorgen);
+// 30 Stunden passen nur noch ab heute, 40 gar nicht
+$kommend = $kommende($rohStunden, $jetzt);
+$r = frage(['type' => 'price', 'hours' => 30], $stunden, $preis, $jetzt);
+$z = $zeilen($r);
+$fensterHeute = (string)$fensterTag($kommend, $heute, $jetzt, 30.0);
+pruefe(!$r['isError'] && str_contains($z[1] ?? '', '. ' . $fensterHeute . ' Per hour: ') && $fensterHeute !== '' && $fensterTag($kommend, $morgen, $jetzt, 30.0) === null
+    && substr_count($r['text'], 'Cheapest') === 1 && count($z) === 3, 'hours=30 passt nur ab heute, morgen bleibt ohne Fenster: ' . mb_substr($z[1] ?? $r['text'], 0, 160) . ' // erwartet: ' . $fensterHeute);
+$r = frage(['type' => 'price', 'hours' => 40], $stunden, $preis, $jetzt);
+$z = $zeilen($r);
+pruefe(!$r['isError'] && !str_contains($r['text'], 'Cheapest') && end($z) === 'No window of 40 hour(s) fits into the known prices.' && count($z) === 4 && !str_contains($r['text'], 'No prices for tomorrow yet.'),
+    'hours=40 passt nicht in 34 Stunden: ' . json_encode(array_slice($z, 3)));
+
+// Nach Mitternacht ist der zweite Tag „heute“, und für morgen fehlen die Preise wieder
+$nacht = (int)strtotime('2026-12-06 00:10:00');
+$r = frage(['type' => 'price'], $stunden, $preis, $nacht);
+$z = $zeilen($r);
+$kopf = 'Electricity price for 24 hour(s) from 2026-12-06 00:00 to 2026-12-07 00:00, in ct/kWh, now ' . $zahl((float)$amTag($rohStunden, $morgen)[0]['price']) . '.';
+pruefe(!$r['isError'] && $z[0] === $kopf, 'um 00:10 des Folgetags, Kopfzeile: ' . $z[0] . ' // erwartet: ' . $kopf);
+$erwartet = sprintf('Today (%s): %s, average %s. %s', $morgen, $extreme($amTag($rohStunden, $morgen)), $zahl($mittel($amTag($rohStunden, $morgen))), $jeStunde($amTag($rohStunden, $morgen), $nacht));
+pruefe(($z[1] ?? '') === $erwartet && ($z[2] ?? '') === 'No prices for tomorrow yet.' && count($z) === 3, 'um 00:10 heißt der 06.12. „Today“, morgen fehlt: ' . mb_substr($z[1] ?? '', 0, 120) . ' // ' . json_encode(array_slice($z, 2)));
+
+// Auf Deutsch
+$r = frage(['type' => 'price', 'hours' => 3], $viertel, $preis, $jetzt, $de);
+$z = $zeilen($r);
+pruefe(str_starts_with($z[0], 'Strompreis für 34 Stunde(n) von 2026-12-05 14:00 bis 2026-12-07 00:00, in ct/kWh, jetzt ') && str_starts_with($z[1] ?? '', 'Heute (2026-12-05): am günstigsten ')
+    && str_starts_with($z[2] ?? '', 'Morgen (2026-12-06): am günstigsten ') && substr_count($r['text'], ' Günstigste 3 Stunde(n): ') === 2 && count($z) === 3 && $letzteAnlage->missing === [],
+    'auf Deutsch über zwei Tage: ' . json_encode(array_map(static fn (string $t): string => mb_substr($t, 0, 60), $z), JSON_UNESCAPED_UNICODE) . ' ' . json_encode($letzteAnlage->missing, JSON_UNESCAPED_UNICODE));
 
 ende('Preisvorschau');
