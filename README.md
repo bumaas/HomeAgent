@@ -467,8 +467,10 @@ Zu einigen Typen gibt es mehr zu sagen:
   Geräts (etwa Home Connect) den **Betriebsstatus** und die **Restlaufzeit**. Die Zeile lautet dann „an, Läuft, noch
   2:50:00 (4.7 W)“, die Restlaufzeit steht nur, solange ein Programm läuft. Bei „Was läuft noch?“ zählt das Gerät, wenn
   ein Programm läuft, nicht schon, weil die Steckdose an ist. „Keller aus“ lässt ein Gerät mit laufendem Programm an
-  und sagt das; ausschalten lässt es sich dann nur mit seinem Namen oder von der Karte. Über einen Zeitraum kommt die
-  Zeitleiste aus dem Betriebsstatus, wenn er archiviert ist.
+  und sagt das; ausschalten lässt es sich dann nur mit seinem Namen oder von der Karte. Der Schalter der Karte zeigt
+  und schaltet die Steckdose. Über einen Zeitraum kommt die Zeitleiste aus dem Betriebsstatus, wenn er archiviert ist.
+  Ein Gerät ohne Steckdose tragen Sie mit Leistung und Betriebsstatus ein, die Zeile lautet dann „Läuft, noch 2:50:00
+  (4.7 W)“.
 
 ### „Wie viel Strom haben wir letzten Monat verbraucht?“
 

@@ -202,9 +202,9 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
 - **Ventile** (B101): `valve`, `valve2`, `valve3` am `thermostat`, im Dialog nebeneinander (`ValveRow`); es zählt das offenste
   in Prozent des Bereichs (`valveOf`). Aktiv nur mit Ventil über 0 und nie auf einem Sonder-Sollwert (`heatingActive`); der
   Selbsttest nennt Ventilvariablen mit nur benannten Einträgen (HmIP `VALVE_STATE`). Test `check-ventil.php`.
-- **Hausgerät mit Betriebsstatus** (`operation`, `remaining` am `appliance`, B117): Status hinter „on“, Restlaufzeit nur bei
-  laufendem Programm, aktiv heißt „Programm läuft“ (`programRunning`, `OPERATION_RUNNING`); `off` lässt es dann ohne Namen
-  oder Karte aus (Strom weg mitten in der Wäsche), Zeitleiste aus dem Status. Test `check-hausgeraete.php`.
+- **Hausgerät mit Betriebsstatus** (`operation`, `remaining` am `appliance`, B117): Status hinter „on“ (ohne Steckdose als
+  Zustand), Restlaufzeit nur bei laufendem Programm, aktiv heißt „Programm läuft“ (`programRunning`), nur der Schalter der
+  Karte folgt der Steckdose; `off` lässt es dann ohne Namen oder Karte aus, Zeitleiste aus dem Status. Test `check-hausgeraete.php`.
 - **Kamera** (`camera`, B102): Fähigkeit `image` = Medienobjekt vom Typ Bild (`ImageMediaID`, die einzige Fähigkeit ohne
   Variable, nur über `DeviceBackend::image()`). `get_state` nennt die Aufnahmezeit (`cameraText`), das Modul frischt nie auf
   und fasst Streams nicht an (Zugangsdaten in der Adresse). Test `check-kamera.php`.
@@ -276,7 +276,7 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
   einen eigenen Suffix (`convertingIntervals`), dann der des Profils (Rohwerte). Test `check-module.php`.
 - **Preisvorschau** (`PriceForecastVariableID`, B118): Textvariable mit JSON-Liste (`start`, `end`, `price`; leeres `level` =
   Platzhalter), Einheit vom Strompreis, auch ohne Bilanz. `get_state` mit `type=price` (`priceForecast`, ohne Raum, Name und
-  Zeitraum), `hours` sucht je Tag das günstigste Fenster; Absage und Selbsttest über `forecastProblem`. Test `check-preisvorschau.php`.
+  Zeitraum), `hours`: je Tag das günstigste Fenster an einer Preisgrenze; Absage und Selbsttest über `forecastProblem`. Test `check-preisvorschau.php`.
 - **Plausibilität der Zähler im Selbsttest** (`counterJumps`): erst die Gesamtprobe, dann je Monat Summe gegen Zuwachs des
   Zählerstands (`counterReadings`); die Schwellen (2 kWh, ein Fünftel des Medians, drei Viertel, zwei Mediane,
   `JUMP_KWH`, `JUMP_ABOVE`) sind an echten Fällen gemessen. Stand nach jetzt = Wert der Variable, wenn im letzten Tag

@@ -136,4 +136,61 @@ pruefe(!$r['isError'] && str_contains($r['text'], 'Waschmaschine') && str_contai
 $r = rufe('get', ['name' => 'Spülmaschine', 'from' => date('Y-m-d', $mitschnitt['jetzt'] - 6 * 86400), 'to' => $heute], $werte);
 pruefe(!$r['isError'] && str_contains($r['text'], 'Bereit') && str_contains($r['text'], 'Läuft'), 'auch neben einer archivierten Steckdose zählt der Betriebsstatus: ' . $r['text']);
 
+/* --- Karte: Der Schalter folgt der Steckdose (Code-Review 05.12.2026, Befund 1) -------------------- */
+// Echter Fall (nuc, 05.12.2026): Die Karten von Trockner, Waschmaschine und Spülmaschine kamen ohne laufendes Programm mit
+// active=false. Die Seite nimmt active als Stellung des Schalters, er stand also auf „aus“, und ein Antippen sendete „on“.
+$karteVon = static fn (string $name, array $werte, ?array $zeilen = null): array => rufe('karten', ['name' => $name], $werte, $zeilen)['structuredContent']['cards'][0] ?? [];
+$k = $karteVon('Spülmaschine', $werte);
+pruefe(($k['active'] ?? null) === true && ($k['controls']['switch'] ?? null) === true && ($k['text'] ?? '') === 'on, Bereit (1.2 W)',
+    'Karte, Steckdose an und „Bereit“: Der Schalter steht auf an: ' . json_encode([$k['active'] ?? null, $k['text'] ?? null], JSON_UNESCAPED_UNICODE));
+$k = $karteVon('Trockner', $werte);
+pruefe(($k['active'] ?? null) === true && ($k['controls']['switch'] ?? null) === true, 'Karte, Steckdose an und „Inaktiv“: Der Schalter steht auf an: ' . json_encode($k['active'] ?? null));
+$k = $karteVon('Waschmaschine', $werte);
+pruefe(($k['active'] ?? null) === true, 'Karte mit laufendem Programm: an (schon vorher richtig): ' . json_encode($k['active'] ?? null));
+// ANGENOMMEN: Steckdose des Trockners aus
+$k = $karteVon('Trockner', $aus);
+pruefe(($k['active'] ?? null) === false && ($k['text'] ?? '') === 'off (0.0 W)', 'Karte, Steckdose aus: Der Schalter steht auf aus (schon vorher richtig): ' . json_encode([$k['active'] ?? null, $k['text'] ?? null]));
+// Von der Karte der Spülmaschine ohne laufendes Programm geht „off“ an die Steckdose
+$k = $karteVon('Spülmaschine', $werte);
+$r = rufe('set', ['command' => 'off'], $werte, null, null, (string)($k['key'] ?? ''));
+pruefe(!$r['isError'] && $gesendet() === [[SPUEL_STECKDOSE, false]], 'von der Karte schaltet off die Steckdose der Spülmaschine (schon vorher richtig): ' . ($r['text'] ?? '') . ' ' . json_encode($gesendet()));
+// active_only zählt weiter das laufende Programm, auch bei den Karten
+$r = rufe('karten', ['type' => 'appliance', 'active_only' => true], $werte);
+pruefe(array_column($r['structuredContent']['cards'] ?? [], 'name') === ['Waschmaschine'], 'show_devices mit active_only zeigt nur die laufende Waschmaschine (schon vorher richtig): '
+    . json_encode(array_column($r['structuredContent']['cards'] ?? [], 'name'), JSON_UNESCAPED_UNICODE));
+
+/* --- Hausgerät ohne Steckdose: Leistung und Betriebsstatus (Code-Review 05.12.2026, Befund 4) ------- */
+// ANGENOMMEN: Die Zeilen tragen keine Steckdose (StateVariableID 0), nur Leistung, Betriebsstatus und Restlaufzeit. Werte,
+// Texte und Archiv sind die des Mitschnitts. Vor dem Fix: „not available (variable 0 is missing, 4.7 W)“.
+$ohneSteckdose = array_map(static fn (array $g): array => ['StateVariableID' => 0] + $g, $liste);
+$r = rufe('get', ['room' => 'Keller'], $werte, $ohneSteckdose);
+pruefe($hat($r, 'Keller | Waschmaschine | appliance | Läuft, 2:50:00 left (4.7 W)'), 'ohne Steckdose: Status und Restlaufzeit vor der Leistung: ' . $r['text']);
+pruefe($hat($r, 'Keller | Trockner | appliance | Inaktiv (0.0 W)'), 'ohne Steckdose, inaktiv: nur der Status: ' . $r['text']);
+pruefe(!str_contains($r['text'], 'not available') && !str_contains($r['text'], 'missing'), 'ohne Steckdose fehlt keine Variable: ' . $r['text']);
+$r = rufe('get', ['room' => 'Küche'], $werte, $ohneSteckdose);
+pruefe($hat($r, 'Küche | Spülmaschine | appliance | Bereit (1.2 W)'), 'ohne Steckdose, „Bereit“ mit 2:30:00: keine Restlaufzeit: ' . $r['text']);
+$r = rufe('get', ['room' => 'Keller'], $werte, $ohneSteckdose, $de);
+pruefe($hat($r, 'Keller | Waschmaschine | appliance | Läuft, noch 2:50:00 (4.7 W)'), 'ohne Steckdose auf Deutsch: ' . $r['text']);
+$r = rufe('get', ['type' => 'appliance', 'active_only' => true], $werte, $ohneSteckdose);
+pruefe(str_starts_with($r['text'], '1 ') && str_contains($r['text'], '| Waschmaschine |') && !str_contains($r['text'], '| Trockner |') && !str_contains($r['text'], 'without on/off'),
+    'ohne Steckdose: aktiv ist die laufende Waschmaschine, die anderen zählen als nicht aktiv: ' . $r['text']);
+$k = $karteVon('Waschmaschine', $werte, $ohneSteckdose);
+pruefe(($k['active'] ?? null) === true && ($k['controls'] ?? null) === [] && ($k['text'] ?? '') === 'Läuft, 2:50:00 left (4.7 W)',
+    'Karte ohne Steckdose: aktiv mit laufendem Programm, kein Schalter: ' . json_encode([$k['active'] ?? null, $k['controls'] ?? null, $k['text'] ?? null], JSON_UNESCAPED_UNICODE));
+$r = rufe('set', ['name' => 'Waschmaschine', 'command' => 'off'], $werte, $ohneSteckdose);
+pruefe($r['isError'] && $gesendet() === [], 'ohne Steckdose gibt es nichts zu schalten (schon vorher richtig): ' . $r['text']);
+// Die Zeitleiste kommt auch dann aus dem archivierten Betriebsstatus
+$r = rufe('get', ['name' => 'Waschmaschine', 'from' => $heute, 'to' => $heute], $werte, $ohneSteckdose);
+pruefe(!$r['isError'] && str_starts_with($r['text'], 'Timeline of 1 device(s)') && str_contains($r['text'], 'Läuft 1 h 36 min'), 'ohne Steckdose: Zeitleiste aus dem Betriebsstatus: ' . mb_substr($r['text'], 0, 300));
+// ANGENOMMEN: Der Betriebsstatus ist nicht archiviert. Dann gibt es keine Zeitleiste, und die Antwort nennt seine Variable.
+$ohneArchiv = $werte;
+$ohneArchiv[WASCH_STATUS]['geloggt'] = false;
+$r = rufe('get', ['name' => 'Waschmaschine', 'from' => $heute, 'to' => $heute], $ohneArchiv, $ohneSteckdose);
+pruefe(!str_starts_with($r['text'], 'FEHLT') && !str_contains($r['text'], 'Läuft 1 h') && str_contains($r['text'], '#' . WASCH_STATUS),
+    'ohne Steckdose und ohne Archiv: Die Antwort nennt die Variable des Betriebsstatus: ' . mb_substr($r['text'], 0, 300));
+// Ohne die neuen Felder bleibt ein Gerät nur mit Leistung, wie es war
+$nurLeistung = array_map(static fn (array $g): array => array_diff_key(['StateVariableID' => 0] + $g, ['OperationVariableID' => 0, 'RemainingVariableID' => 0]), $liste);
+$r = rufe('get', ['room' => 'Keller'], $werte, $nurLeistung);
+pruefe($hat($r, 'Keller | Waschmaschine | appliance | 4.7 W'), 'nur Leistung wie bisher (schon vorher richtig): ' . $r['text']);
+
 ende('Hausgeräte mit Betriebsstatus');

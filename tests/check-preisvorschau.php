@@ -99,11 +99,27 @@ $mittel = static function (array $liste): float {
     }
     return $summe / $dauer;
 };
-// Günstigstes Fenster: Beginn jetzt oder am Anfang eines kommenden Eintrags, ganz innerhalb der bekannten Preise
-$fenster = static function (array $liste, int $ab, float $laenge) use ($zahl): ?string {
+// Die Länge steht mit bis zu zwei Stellen in der Antwort: 1.25 Stunden hießen auf eine Stelle „1.3“ (Code-Review 05.12.2026)
+$dauer = static fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+// Beginne, die für das günstigste Fenster in Frage kommen: jetzt, der Anfang eines kommenden Eintrags und der Beginn, mit
+// dem das Fenster am Ende eines Eintrags endet. Bei Preisen, die je Eintrag gleich bleiben, liegt das günstigste Fenster
+// immer an einer dieser Stellen; nur mit den Anfängen fehlten bei 1,5 Stunden an der Stundenliste die Fenster ab halb
+// (Code-Review 05.12.2026). Aufsteigend, bei gleichem Preis gilt der frühere.
+$beginne = static function (array $liste, int $ab, float $laenge): array {
+    $alle = [$ab];
+    foreach ($liste as $e) {
+        $alle[] = $e['start'];
+        $alle[] = $e['end'] - (int)round($laenge * 3600);
+    }
+    $alle = array_values(array_unique(array_filter($alle, static fn (int $t): bool => $t >= $ab)));
+    sort($alle);
+    return $alle;
+};
+// Günstigstes Fenster ganz innerhalb der bekannten Preise
+$fenster = static function (array $liste, int $ab, float $laenge) use ($zahl, $dauer, $beginne): ?string {
     $ende = max(array_column($liste, 'end'));
     $bestes = null;
-    foreach (array_merge([$ab], array_column(array_filter($liste, static fn (array $e): bool => $e['start'] > $ab), 'start')) as $beginn) {
+    foreach ($beginne($liste, $ab, $laenge) as $beginn) {
         $bis = $beginn + (int)round($laenge * 3600);
         if ($bis > $ende) {
             continue;
@@ -124,7 +140,39 @@ $fenster = static function (array $liste, int $ab, float $laenge) use ($zahl): ?
         }
     }
     return $bestes === null ? null
-        : sprintf('Cheapest %s hour(s): %s to %s, average %s.', $zahl($laenge), $bestes[0] === $ab ? 'now' : date('H:i', $bestes[0]), date('H:i', $bestes[1]), $zahl($bestes[2]));
+        : sprintf('Cheapest %s hour(s): %s to %s, average %s.', $dauer($laenge), $bestes[0] === $ab ? 'now' : date('H:i', $bestes[0]), date('H:i', $bestes[1]), $zahl($bestes[2]));
+};
+// Unabhängige Gegenprobe ohne Wissen über Preisgrenzen: das kleinste Mittel aller Fenster, die an diesem Tag jetzt oder zu
+// einer vollen Minute beginnen und lückenlos in den bekannten Preisen liegen. null = keins passt.
+$kleinstesMittel = static function (array $liste, int $ab, float $laenge, string $tag): ?float {
+    $sekunden = (int)round($laenge * 3600);
+    $ende = max(array_column($liste, 'end'));
+    $kleinstes = null;
+    for ($beginn = $ab; $beginn + $sekunden <= $ende; $beginn = $beginn - $beginn % 60 + 60) {
+        if (date('Y-m-d', $beginn) !== $tag) {
+            continue;
+        }
+        $summe = 0.0;
+        $gedeckt = 0;
+        foreach ($liste as $e) {
+            $anteil = max(0, min($beginn + $sekunden, $e['end']) - max($beginn, $e['start']));
+            $summe += $e['price'] * $anteil;
+            $gedeckt += $anteil;
+        }
+        if ($gedeckt === $sekunden && ($kleinstes === null || $summe / $sekunden < $kleinstes)) {
+            $kleinstes = $summe / $sekunden;
+        }
+    }
+    return $kleinstes;
+};
+// Das Mittel, das die Antwort in der Zeile dieses Tages für das günstigste Fenster nennt; null = kein Fenster
+$genanntesMittel = static function (array $r, string $tag): ?float {
+    foreach (explode("\n", (string)$r['text']) as $zeile) {
+        if (str_contains($zeile, '(' . $tag . '): ') && preg_match('/ Cheapest [\d.]+ hour\(s\): \S+ to \S+, average (-?[\d.]+)\. /', $zeile, $m) === 1) {
+            return (float)$m[1];
+        }
+    }
+    return null;
 };
 
 $listeStunden = $eintraege($stunden);
@@ -181,6 +229,29 @@ foreach ([0, -2, 49] as $falsch) {
 }
 $r = frage(['hours' => 3], $viertel, $preis, $jetzt);
 pruefe($r['isError'] && $r['text'] === 'Parameter "hours" only works with type=price.', 'hours ohne type=price: ' . $r['text']);
+// Code-Review 05.12.2026, Befund 2: Bei einer Länge, die kein Vielfaches der Einträge ist, kann das günstigste Fenster an
+// einem Eintragsende enden statt an einem Anfang zu beginnen. Echter Fall an der Stundenliste: 1,5 Stunden ab 22:30
+// (bis Mitternacht, im Mittel 47.96) sind günstiger als jedes Fenster ab einer vollen Stunde (12:00, im Mittel 48.5).
+$r = frage(['type' => 'price', 'hours' => 1.5], $stunden, $preis, $jetzt);
+pruefe(!$r['isError'] && str_contains($zeilen($r)[1] ?? '', '. Cheapest 1.5 hour(s): 22:30 to 00:00, average 48. Per hour: '), 'hours=1.5, Stundenliste: das Fenster ab 22:30 ist das günstigste: ' . mb_substr($zeilen($r)[1] ?? $r['text'], 0, 160));
+foreach ([[$stunden, $listeStunden, 1.5], [$stunden, $listeStunden, 2.5], [$stunden, $listeStunden, 1.25], [$stunden, $listeStunden, 3.0], [$viertel, $listeViertel, 0.4], [$viertel, $listeViertel, 1.25], [$viertel, $listeViertel, 3.0]] as [$id, $liste, $laenge]) {
+    $r = frage(['type' => 'price', 'hours' => $laenge], $id, $preis, $jetzt);
+    $genannt = $genanntesMittel($r, '2026-12-05');
+    $kleinstes = $kleinstesMittel($kommende($liste, $jetzt), $jetzt, $laenge, '2026-12-05');
+    pruefe($genannt !== null && $kleinstes !== null && abs($genannt - $kleinstes) <= 0.05 + 1e-6,
+        'Gegenprobe Minute für Minute, ' . ($id === $stunden ? 'Stundenliste' : 'Viertelstunden') . ', hours=' . $laenge . ': kein Fenster ist günstiger als das genannte: genannt ' . json_encode($genannt) . ', kleinstes ' . json_encode($kleinstes === null ? null : round($kleinstes, 2)));
+}
+// Code-Review 05.12.2026, Befund 3: Die Länge steht, wie sie verlangt war; 1,25 Stunden hießen „1.3 hour(s)“
+$r = frage(['type' => 'price', 'hours' => 1.25], $viertel, $preis, $jetzt);
+$erwartet = (string)$fenster($listeViertel, $jetzt, 1.25);
+pruefe(!$r['isError'] && str_contains($zeilen($r)[1] ?? '', '. ' . $erwartet . ' Per hour: ') && str_starts_with($erwartet, 'Cheapest 1.25 hour(s): '), 'hours=1.25 steht als 1.25 in der Antwort: ' . mb_substr($zeilen($r)[1] ?? $r['text'], 0, 160) . ' // erwartet: ' . $erwartet);
+$r = frage(['type' => 'price', 'hours' => 0.25], $viertel, $preis, $jetzt);
+pruefe(!$r['isError'] && str_contains($zeilen($r)[1] ?? '', '. Cheapest 0.25 hour(s): '), 'hours=0.25 steht als 0.25 in der Antwort: ' . mb_substr($zeilen($r)[1] ?? $r['text'], 0, 160));
+$r = frage(['type' => 'price', 'hours' => 20.25], $viertel, $preis, $jetzt);
+$z = $zeilen($r);
+pruefe(!$r['isError'] && end($z) === 'No window of 20.25 hour(s) fits into the known prices.', 'hours=20.25 passt nicht, die Länge steht genau da: ' . json_encode(array_slice($z, 2)));
+$r = frage(['type' => 'price', 'hours' => 1.25], $viertel, $preis, $jetzt, $de);
+pruefe(str_contains($zeilen($r)[1] ?? '', ' Günstigste 1.25 Stunde(n): '), 'hours=1.25 auf Deutsch: ' . mb_substr($zeilen($r)[1] ?? $r['text'], 0, 160));
 
 /* --- Die Uhr läuft weiter ------------------------------------------------------------------------ */
 
@@ -288,14 +359,11 @@ $extreme = static function (array $liste) use ($zahl): string {
     }
     return sprintf('lowest %s at %s, highest %s at %s', $zahl((float)$tief['price']), date('H:i', $tief['start']), $zahl((float)$hoch['price']), date('H:i', $hoch['start']));
 };
-// Günstigstes Fenster, das an diesem Tag beginnt (jetzt oder am Anfang eines kommenden Eintrags); es darf in den Folgetag reichen
-$fensterTag = static function (array $kommend, string $tag, int $ab, float $laenge) use ($zahl): ?string {
-    $beginne = array_column(array_filter($kommend, static fn (array $e): bool => $e['start'] > $ab && date('Y-m-d', $e['start']) === $tag), 'start');
-    if (date('Y-m-d', $ab) === $tag) {
-        array_unshift($beginne, $ab);
-    }
+// Günstigstes Fenster, das an diesem Tag beginnt (jetzt, am Anfang eines kommenden Eintrags oder so, dass es am Ende eines
+// Eintrags endet); es darf in den Folgetag reichen
+$fensterTag = static function (array $kommend, string $tag, int $ab, float $laenge) use ($zahl, $dauer, $beginne): ?string {
     $bestes = null;
-    foreach ($beginne as $beginn) {
+    foreach (array_filter($beginne($kommend, $ab, $laenge), static fn (int $t): bool => date('Y-m-d', $t) === $tag) as $beginn) {
         $bis = $beginn + (int)round($laenge * 3600);
         $summe = 0.0;
         $gedeckt = 0;
@@ -309,7 +377,7 @@ $fensterTag = static function (array $kommend, string $tag, int $ab, float $laen
         }
     }
     return $bestes === null ? null
-        : sprintf('Cheapest %s hour(s): %s to %s, average %s.', $zahl($laenge), $bestes[0] === $ab ? 'now' : date('H:i', $bestes[0]), date('H:i', $bestes[1]), $zahl($bestes[2]));
+        : sprintf('Cheapest %s hour(s): %s to %s, average %s.', $dauer($laenge), $bestes[0] === $ab ? 'now' : date('H:i', $bestes[0]), date('H:i', $bestes[1]), $zahl($bestes[2]));
 };
 
 $rohStunden = $roh($stunden);
@@ -389,6 +457,27 @@ $r = frage(['type' => 'price', 'hours' => 40], $stunden, $preis, $jetzt);
 $z = $zeilen($r);
 pruefe(!$r['isError'] && !str_contains($r['text'], 'Cheapest') && end($z) === 'No window of 40 hour(s) fits into the known prices.' && count($z) === 4 && !str_contains($r['text'], 'No prices for tomorrow yet.'),
     'hours=40 passt nicht in 34 Stunden: ' . json_encode(array_slice($z, 3)));
+
+// Code-Review 05.12.2026, Befund 2, über zwei Tage: 2,5 Stunden an der Stundenliste. Heute ist das Fenster ab 23:30 das
+// günstigste (im Mittel 46.41, ab 23:00 wären es 46.7); es beginnt an keiner Preisgrenze und reicht in den Folgetag.
+$kommend = $kommende($rohStunden, $jetzt);
+$r = frage(['type' => 'price', 'hours' => 2.5], $stunden, $preis, $jetzt);
+$z = $zeilen($r);
+pruefe(!$r['isError'] && str_contains($z[1] ?? '', '. Cheapest 2.5 hour(s): 23:30 to 02:00, average 46.4. Per hour: '), 'hours=2.5, Stundenliste, heute: das Fenster ab 23:30: ' . mb_substr($z[1] ?? $r['text'], 0, 160));
+$fensterMorgen = (string)$fensterTag($kommend, $morgen, $jetzt, 2.5);
+pruefe(str_contains($z[2] ?? '', '. ' . $fensterMorgen . ' Per hour: ') && str_starts_with($fensterMorgen, 'Cheapest 2.5 hour(s): '), 'hours=2.5, Stundenliste, morgen: ' . mb_substr($z[2] ?? '', 0, 160) . ' // erwartet: ' . $fensterMorgen);
+foreach ([[$stunden, $rohStunden, 1.5], [$stunden, $rohStunden, 2.5], [$stunden, $rohStunden, 3.5], [$stunden, $rohStunden, 1.25], [$viertel, $rohViertel, 0.4], [$viertel, $rohViertel, 1.25], [$viertel, $rohViertel, 3.0]] as [$id, $liste, $laenge]) {
+    $r = frage(['type' => 'price', 'hours' => $laenge], $id, $preis, $jetzt);
+    // Nur für morgen: Dessen Fenster liegen ganz in der Liste. Für heute taugt die Gegenprobe Minute für Minute nicht, weil
+    // ein Fenster, das um 23:59 beginnt, fast ganz in den günstigen Morgenstunden liegt; gemeint sind Fenster, die an einer
+    // Preisgrenze beginnen oder enden (die Prüfung darüber).
+    foreach ([$morgen] as $tag) {
+        $genannt = $genanntesMittel($r, $tag);
+        $kleinstes = $kleinstesMittel($kommende($liste, $jetzt), $jetzt, $laenge, $tag);
+        pruefe($genannt !== null && $kleinstes !== null && abs($genannt - $kleinstes) <= 0.05 + 1e-6,
+            'Gegenprobe Minute für Minute, ' . ($id === $stunden ? 'Stundenliste' : 'Viertelstunden') . ', hours=' . $laenge . ', ' . $tag . ': genannt ' . json_encode($genannt) . ', kleinstes ' . json_encode($kleinstes === null ? null : round($kleinstes, 2)));
+    }
+}
 
 // Nach Mitternacht ist der zweite Tag „heute“, und für morgen fehlen die Preise wieder
 $nacht = (int)strtotime('2026-12-06 00:10:00');

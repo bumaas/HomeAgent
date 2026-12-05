@@ -509,6 +509,16 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     aus“ meint das Licht, die Steckdose aus wäre ein Stromausfall mitten im Programm.
   - Die Zeitleiste kommt aus dem archivierten Status, sonst wie bisher aus der Steckdose (am nuc ist die Steckdose der
     Waschmaschine nicht archiviert, der Status schon).
+  - Nachtrag (Code-Review 05.12.2026, Befund 1, build 321): Auf der Karte gilt „aktiv“ weiter als Stellung des Schalters,
+    also die Steckdose. Mit „Programm läuft“ stand der Schalter von Trockner, Waschmaschine und Spülmaschine am nuc ohne
+    Programm auf „aus“, ein Antippen sendete `on` und bekam „already on“; ausschalten ging von der Karte nicht.
+    `cardOf` liest dafür die Steckdose selbst, `get_state` und `active_only` (auch in `show_devices`) zählen weiter das
+    laufende Programm.
+  - Nachtrag (Befund 4, build 321): Ein Hausgerät ohne Steckdose, nur mit Leistung und Betriebsstatus, lief in den Zweig
+    für Geräte mit Schaltzustand und meldete „not available (variable 0 is missing)“. Jetzt ist der Status sein Zustand
+    („Läuft, 2:50:00 left (4.7 W)“, `operationText`), aktiv nach `programRunning`, die Zeitleiste kommt aus dem
+    archivierten Status (`hasTimeline`), ohne Archiv nennt die Antwort dessen Variable. Die Zeilen ohne Steckdose sind im
+    Test angenommen, an keiner Anlage gab es sie.
   Fixture `nuc_2026-11-25_hausgeraete.json` aus einem lesenden Mitschnitt über das echte Backend (Waschmaschine lief).
   Angenommen und im Test so markiert: die Zeilen der Freigabeliste und die ausgeschaltete Steckdose des Trockners.
   Noch nicht: Programm wählen, Start/Pause/Stop, Optionen, Startzeit, Karte mit Programmauswahl, Hinweis im Selbsttest
@@ -662,6 +672,13 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     Anfang eines Eintrags), nur über lückenlos bekannte Preise (`windowAverage`). Je Tag, weil „morgen am günstigsten“
     sonst ein Fenster von heute nennen könnte. Das Fenster darf in den Folgetag reichen, sobald dessen Preise bekannt
     sind (am zweiten Mitschnitt heute „23:45 bis 02:45“); die Zeile nennt dann nur die Uhrzeiten.
+  - Nachtrag (Code-Review 05.12.2026, Befunde 2 und 3, build 321): Als Beginn zählt auch die Stelle, mit der das Fenster
+    am Ende eines Eintrags endet. Bei einer Länge, die kein Vielfaches der Einträge ist, liegt das günstigste Fenster
+    oft dort: An der Stundenliste des ersten Mitschnitts sind 1,5 Stunden ab 22:30 (im Mittel 47,96) günstiger als jedes
+    Fenster ab einer vollen Stunde (12:00, 48,5). Der Test prüft das Minute für Minute gegen alle Fenster des Tages.
+    Für ein Fenster von heute, das in den Folgetag reicht, taugt diese Gegenprobe nicht (ein Beginn um 23:59 läge fast
+    ganz in den günstigen Morgenstunden); gemeint bleiben Fenster an einer Preisgrenze. Die Länge steht mit bis zu zwei
+    Stellen in der Antwort, 1,25 Stunden hießen vorher „1.3 hour(s)“.
   - Ein Eintrag mit leerem `level` ist ein Platzhalter: Eine ältere Fassung des Tibber-Moduls füllte den noch nicht
     veröffentlichten Folgetag mit `price` 0 und `level` '' (Liste vom 21.09.2025 im Mitschnitt). Ohne die Regel wäre 0
     der günstigste Preis.

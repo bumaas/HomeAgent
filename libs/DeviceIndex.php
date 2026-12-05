@@ -1267,7 +1267,9 @@ final class DeviceIndex
     {
         $roles = is_array($row['roles'] ?? null) ? $row['roles'] : self::rolesOf($row);
         $type = (string)($row['Type'] ?? '');
-        return (isset($roles['state']) && (self::TYPES[$type] ?? null) !== null) || self::travelTimed($type, $roles);
+        // Ein Hausgerät ohne Steckdose hat den Betriebsstatus als Zustand (Code-Review 05.12.2026, Befund 4)
+        return (isset($roles['state']) && (self::TYPES[$type] ?? null) !== null) || self::travelTimed($type, $roles)
+            || ($type === 'appliance' && isset($roles['operation']));
     }
 
     /**
@@ -1402,6 +1404,10 @@ final class DeviceIndex
             $byOperation = $series !== null;
         }
         if (!$byPosition && !$byOperation) {
+            // Hausgerät ohne Steckdose, dessen Betriebsstatus nicht archiviert ist
+            if (!isset($entry['roles']['state'])) {
+                return null;
+            }
             $variable = $entry['roles']['state'];
             $series = $this->backend->stateSeries($variable, $from, $to);
             // Fenster mit Kontakt und Antrieb: Ist der Kontakt nicht archiviert, zählt die Position (Heizungsanalyse
@@ -2504,6 +2510,9 @@ final class DeviceIndex
             }
             if (!$travel && isset($e['roles']['state'])) {
                 $variables[] = $this->t('state') . ' #' . $e['roles']['state'];
+            } elseif (!$travel && isset($e['roles']['operation'])) {
+                // Hausgerät ohne Steckdose: Sein Zustand ist der Betriebsstatus
+                $variables[] = $this->t('state') . ' #' . $e['roles']['operation'];
             }
             // Neben einem Kontakt zählt die Position nur, wenn sie „offen“ und „geschlossen“ kennt: Sonst hülfe ihr Archiv nicht
             if ($travel || ($e['Type'] === 'window' && isset($e['roles']['level']) && $this->positionReadable($e))) {
@@ -5724,24 +5733,29 @@ final class DeviceIndex
         // das Modul die Zeile schon vorher wie bei jeder Fähigkeit (findProblems); bleibt der Wert trotzdem aus, fehlt nur der Text.
         $inside = isset($entry['roles']['inside']) ? $this->backend->read($entry['roles']['inside']) : null;
         $insideText = $inside === null || $inside['formatted'] === '' ? null : sprintf($this->t('inside %s'), $inside['formatted']);
-        if (isset($entry['roles']['power']) && array_diff(array_keys($entry['roles']), ['power', 'energy', 'inside']) === []) {
+        if (isset($entry['roles']['power']) && array_diff(array_keys($entry['roles']), ['power', 'energy', 'inside', 'operation', 'remaining']) === []) {
             $power = $this->backend->read($entry['roles']['power']);
             $state = ['text' => $power === null ? sprintf($this->t('not available (variable %d is missing)'), $entry['roles']['power']) : $power['formatted'], 'active' => null];
+            // Hausgerät ohne Steckdose: Der Betriebsstatus ist der Zustand, die Leistung steht dahinter, aktiv heißt „ein
+            // Programm läuft“. Vorher suchte die Zeile eine Steckdose und meldete „variable 0 is missing“ (Code-Review
+            // 05.12.2026, Befund 4). Ohne lesbaren Status bleibt es bei der Leistung.
+            $running = $this->programRunning($entry);
+            $operation = $power === null ? null : $this->operationText($entry, $running);
+            if ($power !== null && $operation !== null) {
+                $state = ['text' => $operation, 'active' => $running];
+                $state = $power['formatted'] === '' ? $state : $append($state, $power['formatted']);
+            }
             return $insideText === null || $power === null ? $state : $append($state, $insideText);
         }
         $state = $this->mainStateOf($entry);
         // Hausgerät mit Betriebsstatus (B117): Bei eingeschalteter Steckdose steht er hinter „on“, solange ein Programm
-        // läuft auch die Restlaufzeit (die Spülmaschine meldete auf „Bereit“ noch 2:30:00). Aktiv heißt dann „ein Programm
-        // läuft“, sonst zählte jede Steckdose, die immer an ist. Bei ausgeschalteter Steckdose ist der Status alt.
+        // läuft auch die Restlaufzeit. Aktiv heißt dann „ein Programm läuft“, sonst zählte jede Steckdose, die immer an
+        // ist. Bei ausgeschalteter Steckdose ist der Status alt.
         if ($entry['Type'] === 'appliance' && isset($entry['roles']['operation']) && $state['active'] === true) {
-            $operation = $this->backend->read($entry['roles']['operation']);
-            if ($operation !== null && $operation['formatted'] !== '') {
-                $running = $this->programRunning($entry);
-                $state['text'] .= ', ' . $operation['formatted'];
-                $remaining = $running === true && isset($entry['roles']['remaining']) ? $this->backend->read($entry['roles']['remaining']) : null;
-                if ($remaining !== null && (is_int($remaining['value']) || is_float($remaining['value'])) && $remaining['value'] > 0 && $remaining['formatted'] !== '') {
-                    $state['text'] .= ', ' . sprintf($this->t('%s left'), $remaining['formatted']);
-                }
+            $running = $this->programRunning($entry);
+            $operation = $this->operationText($entry, $running);
+            if ($operation !== null) {
+                $state['text'] .= ', ' . $operation;
                 $state['active'] = $running ?? $state['active'];
             }
         }
@@ -5787,6 +5801,24 @@ final class DeviceIndex
             return ($value > 0) !== ($entry['Invert'] && !in_array($entry['Type'], self::CONTROLLABLE, true));
         }
         return null;
+    }
+
+    /**
+     * Betriebsstatus eines Hausgeräts als Text, bei laufendem Programm ($running) mit der Restlaufzeit („Läuft, 2:50:00
+     * left“); die Spülmaschine meldete auf „Bereit“ noch 2:30:00. null = kein Betriebsstatus oder kein Text.
+     */
+    private function operationText(array $entry, ?bool $running): ?string
+    {
+        $operation = isset($entry['roles']['operation']) ? $this->backend->read($entry['roles']['operation']) : null;
+        if ($operation === null || $operation['formatted'] === '') {
+            return null;
+        }
+        $text = $operation['formatted'];
+        $remaining = $running === true && isset($entry['roles']['remaining']) ? $this->backend->read($entry['roles']['remaining']) : null;
+        if ($remaining !== null && (is_int($remaining['value']) || is_float($remaining['value'])) && $remaining['value'] > 0 && $remaining['formatted'] !== '') {
+            $text .= ', ' . sprintf($this->t('%s left'), $remaining['formatted']);
+        }
+        return $text;
     }
 
     /**
@@ -7622,11 +7654,22 @@ final class DeviceIndex
             $text = sprintf($this->t('%s: lowest %s at %s, highest %s at %s, average %s.'), $label, $price($lowest['price']), date('H:i', $lowest['start']),
                 $price($highest['price']), date('H:i', $highest['start']), $price($sum / $time));
             if ($window > 0) {
-                // Beginn jetzt oder am Anfang eines kommenden Eintrags dieses Tages, bei gleichem Preis der frühere
+                // Beginn jetzt, am Anfang eines kommenden Eintrags dieses Tages oder so, dass das Fenster am Ende eines
+                // Eintrags endet: Bei einer Länge, die kein Vielfaches der Einträge ist, liegt das günstigste Fenster oft
+                // dort (1,5 Stunden an der Stundenliste ab 22:30 statt ab 12:00, Code-Review 05.12.2026, Befund 2).
+                // Aufsteigend, bei gleichem Preis gilt der frühere.
                 $starts = array_column(array_filter($daySlots, static fn (array $slot): bool => $slot['start'] > $now), 'start');
-                if ($day === $currentDay) {
-                    array_unshift($starts, $now);
+                foreach ($coming as $slot) {
+                    $start = $slot['end'] - $window;
+                    if ($start > $now && date('Y-m-d', $start) === $day) {
+                        $starts[] = $start;
+                    }
                 }
+                if ($day === $currentDay) {
+                    $starts[] = $now;
+                }
+                $starts = array_unique($starts);
+                sort($starts);
                 $best = null;
                 foreach ($starts as $start) {
                     $average = self::windowAverage($coming, $start, $start + $window);
@@ -7636,7 +7679,7 @@ final class DeviceIndex
                 }
                 if ($best !== null) {
                     $fits = true;
-                    $text .= ' ' . sprintf($this->t('Cheapest %s hour(s): %s to %s, average %s.'), self::formatNumber((float)$hours),
+                    $text .= ' ' . sprintf($this->t('Cheapest %s hour(s): %s to %s, average %s.'), self::formatNumber((float)$hours, 2),
                         $best[0] === $now ? $this->t('now') : date('H:i', $best[0]), date('H:i', $best[0] + $window), $price($best[1]));
                 }
             }
@@ -7646,7 +7689,7 @@ final class DeviceIndex
             $lines[] = $this->t('No prices for tomorrow yet.');
         }
         if ($window > 0 && !$fits) {
-            $lines[] = sprintf($this->t('No window of %s hour(s) fits into the known prices.'), self::formatNumber((float)$hours));
+            $lines[] = sprintf($this->t('No window of %s hour(s) fits into the known prices.'), self::formatNumber((float)$hours, 2));
         }
         return ['text' => $head . "\n" . implode("\n", $lines), 'isError' => false];
     }
@@ -8079,6 +8122,12 @@ final class DeviceIndex
         // Ein Klimagerät im Modus „off“ ist aus, sonst an; die Karte färbt danach (Layoutvergleich 13.10.2026: „AUS“ stand
         // blau da). Nur für die Karte, get_state zählt Thermostate weiter nicht bei active_only.
         $active = $state['active'];
+        // Hausgerät mit Betriebsstatus an einer Steckdose: Die Karte zeigt die Steckdose, ihr Schalter schaltet sie. Mit
+        // „aktiv = Programm läuft“ stand er ohne Programm auf „aus“, und ein Antippen sendete „on“ (Code-Review
+        // 05.12.2026, Befund 1). get_state und active_only zählen weiter das laufende Programm.
+        if ($entry['Type'] === 'appliance' && isset($entry['roles']['operation'], $entry['roles']['state'])) {
+            $active = self::activeValue($entry, $this->backend->read($entry['roles']['state'])['value'] ?? null) ?? $active;
+        }
         if ($entry['Type'] === 'thermostat' && isset($entry['roles']['mode']) && $this->switchedOn($entry) === null) {
             $current = $this->backend->read($entry['roles']['mode']);
             if ($current !== null) {
@@ -8273,9 +8322,10 @@ final class DeviceIndex
         };
     }
 
-    private static function formatNumber(float $value): string
+    /** Zahl ohne überflüssige Nullen, auf eine Stelle; mit $decimals 2 für Längen wie 1.25 Stunden. */
+    private static function formatNumber(float $value, int $decimals = 1): string
     {
-        return rtrim(rtrim(number_format($value, 1, '.', ''), '0'), '.');
+        return rtrim(rtrim(number_format($value, $decimals, '.', ''), '0'), '.');
     }
 
     private function t(string $text): string
