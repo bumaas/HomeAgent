@@ -11,7 +11,7 @@ die Geräte, die Sie freigeben.
 > **Stand:** Beta, erprobt auf drei Anlagen und bei den ersten Testern. Der Assistent fragt ab und schaltet. Er stellt
 > Helligkeit, Farbe, Farbtemperatur, Position, Sollwerte, Betriebsart und Lüfterstufe, hält Rollläden an, startet
 > Szenen und bedient Mediaplayer. Verbrauch und Leistung kennt er auch hinter Zählern und Unterzählern, fürs Haus
-> dazu die Kosten, bei Wärmepumpen Wärme und Arbeitszahl. Verläufe von Messwerten und Leistungen und Zeitleisten von Zuständen gibt
+> dazu die Kosten und bei einem dynamischen Tarif die kommenden Strompreise, bei Wärmepumpen Wärme und Arbeitszahl. Verläufe von Messwerten und Leistungen und Zeitleisten von Zuständen gibt
 > es als Text und in der Claude-App als Diagramm. Von Kameras holt er das gespeicherte Standbild und sagt, von wann es ist. Die Geräteliste lässt sich aus einer Alexa-Instanz vorschlagen.
 
 ## Wann brauche ich das?
@@ -350,6 +350,13 @@ Stunde Netzbezug mal Stundenmittel des Preises. Das sind reine Arbeitskosten ohn
 des Versorgers weicht das um wenige Prozent ab, weil der eigene Zähler etwas anders misst und das Archiv nur
 Stundenmittel kennt.
 
+Bei einem dynamischen Tarif können Sie daneben die **Preisvorschau** eintragen. Das ist eine Textvariable mit den
+kommenden Preisen als JSON-Liste, je Eintrag `start` und `end` als Unix-Zeit und `price`. Das Tibber-Modul schreibt
+solche Listen als „Preisvorschaudaten“, für Stunden und für Viertelstunden. Die Preise der Liste gelten in der Einheit
+des Strompreises, die Vorschau braucht ihn deshalb mit seiner Einheit, eine Energiebilanz braucht sie nicht. Der
+Assistent nennt dann die [kommenden Preise](#wann-ist-der-strom-am-günstigsten). Enthält die Liste keine kommenden
+Preise mehr, sagt es die Antwort, und der Selbsttest weist darauf hin.
+
 ### Wärmepumpe
 
 Eine Wärmepumpe tragen Sie als Typ Gerät ein, mit ihrer Leistung oder ihrem Stromzähler und dazu wahlweise dem
@@ -509,6 +516,20 @@ Ist der [Strompreis](#strompreis) eingetragen, nennt der Hausverbrauch auch die 
 
 Kosten gibt es nur fürs ganze Haus. In der Claude-App gehen sie auch als Diagramm, etwa als Summenkurve mit
 Hochrechnung bis zum Jahresende (siehe [Diagramme](#diagramme-gerätekarten-und-vorlagen-in-der-claude-app)).
+
+### „Wann ist der Strom am günstigsten?“
+
+Mit der [Preisvorschau](#strompreis) nennt der Assistent die kommenden Preise: je Tag die günstigste und die teuerste
+Zeit, das Mittel und die Preise je Stunde. Nennen Sie eine Dauer („Wann läuft die Spülmaschine am billigsten, sie
+braucht drei Stunden?“), sucht das Modul das günstigste zusammenhängende Fenster:
+
+> Strompreis für 15 Stunde(n) von 2026-12-05 09:00 bis 2026-12-06 00:00, in ct/kWh, jetzt 48.5. Die Preise wechseln
+> alle 15 Minuten, die Stunden nennen ihr Mittel.
+> Heute (2026-12-05): am günstigsten 45.5 um 23:45, am teuersten 59.6 um 17:30, im Mittel 52.4. Günstigste 3
+> Stunde(n): 11:30 bis 14:30, im Mittel 48.4. Je Stunde: 09:00 51.3, 10:00 50.7, 11:00 49.4, …
+> Für morgen gibt es noch keine Preise.
+
+Die Preise für morgen kommen dazu, sobald sie in der Liste stehen. Vergangene Preise liefert die Vorschau nicht.
 
 ### „Was zieht gerade Strom?“
 
@@ -781,6 +802,8 @@ sie. Tokens und Kopplungscodes stehen nie darin. Abgewiesene Anfragen ohne Anmel
 - Ein Programm wählen oder starten kann der Assistent an Waschmaschine, Trockner und Spülmaschine noch nicht. Den
   Schutz beim Ausschalten gibt es nur bei Betriebsstatus-Werten, die das Modul kennt (Home Connect, ein Wahrheitswert
   für „läuft“).
+- Die Preisvorschau liest eine Liste mit `start`, `end` und `price` je Eintrag, wie das Tibber-Modul sie schreibt.
+  Andere Formate und die Preise als Diagramm gibt es noch nicht.
 - Farbe als Text geht noch nicht. Die Betriebsart eines Thermostats geht nur über eine Variable mit Aktion;
   bei Homematic-Wandthermostaten hat `CONTROL_MODE` keine.
 - Von einer Kamera gibt es das gespeicherte Standbild, kein Livebild und keinen Stream. Zum Verkleinern braucht ein Bild

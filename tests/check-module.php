@@ -4543,5 +4543,91 @@ foreach (['EINRICHTUNG.md' => ['OperationVariableID', 'RemainingVariableID', 'Be
         pruefe(str_contains($betriebAuftrag, $muss), $betriebDatei . ' nennt ' . $muss);
     }
 }
+// Preisvorschau (B118, 05.12.2026). Die Antworten prüft check-preisvorschau.php am Mitschnitt; hier Formular, Hinweistext,
+// Export, Werkzeugliste, Referenz, Selbsttest und der Weg über das Modul. Die Listen stammen aus demselben Mitschnitt.
+$vorschauMitschnitt = json_decode((string)file_get_contents(__DIR__ . '/fixtures/nuc_2026-12-05_preisvorschau.json'), true, 512, JSON_THROW_ON_ERROR);
+$vorschauFeld = array_values(array_filter(flach($formular['elements']), static fn (array $e): bool => ($e['name'] ?? '') === 'PriceForecastVariableID'))[0] ?? [];
+pruefe(($vorschauFeld['type'] ?? '') === 'SelectVariable' && ($vorschauFeld['caption'] ?? '') === 'Price forecast' && ($vorschauFeld['validVariableTypes'] ?? null) === [3],
+    'das Formular hat die Preisvorschau als Auswahl einer Textvariable: ' . json_encode($vorschauFeld));
+pruefe(($uebersetzt['Price forecast'] ?? '') === 'Preisvorschau', 'das Feld ist übersetzt');
+foreach ([
+    'PriceForecastVariableID (optional, a string variable with the coming prices as a JSON list, each entry with start and end as Unix time and price in the unit of PriceVariableID, as the Tibber module writes it; then get_state with type=price gives the coming prices, with hours the cheapest window)'
+        => 'PriceForecastVariableID (optional, eine Textvariable mit den kommenden Preisen als JSON-Liste, je Eintrag start und end als Unix-Zeit und price in der Einheit von PriceVariableID, wie das Tibber-Modul sie schreibt; dann nennt get_state mit type=price die kommenden Preise, mit hours das günstigste Fenster)',
+] as $en => $de) {
+    pruefe(str_contains($klimaHinweis, $en), 'Hinweistext nennt: ' . $en);
+    pruefe(str_contains($klimaHinweisDe, $de), 'Hinweistext deutsch nennt: ' . $de);
+}
+foreach (['EINRICHTUNG.md' => ['PriceForecastVariableID', 'Preisvorschau'], 'EINRICHTUNG.en.md' => ['PriceForecastVariableID', 'price forecast']] as $vorschauDatei => $vorschauMuster) {
+    $vorschauAuftrag = (string)preg_replace('/\s+/', ' ', (string)file_get_contents(dirname(__DIR__) . '/' . $vorschauDatei));
+    foreach ($vorschauMuster as $muss) {
+        pruefe(str_contains($vorschauAuftrag, $muss), $vorschauDatei . ' nennt ' . $muss);
+    }
+}
+$vorschauWerkzeuge = static fn (): array => array_column(json_decode((string)json_encode(\Closure::bind(fn () => $this->tools(null, false), $m, HomeAgent::class)()), true), null, 'name');
+$vorschauSchema = static fn (): array => $vorschauWerkzeuge()['get_state']['inputSchema']['properties'];
+// Im roten Lauf gibt es die Property noch nicht; der Kernel-Stub wirft dann eine Exception
+$vorschauSetzen = static function (int $wert) use ($iid): void {
+    try {
+        IPS_SetProperty($iid, 'PriceForecastVariableID', $wert);
+    } catch (Throwable) {
+    }
+};
+$vorschauPreis = variable(VARIABLETYPE_FLOAT, (float)$vorschauMitschnitt['variablen']['37532']['wert']);
+IPS_SetName($vorschauPreis, 'Aktueller Preis');
+// Abgelaufen ist die alte Liste des Mitschnitts (zuletzt geschrieben am 21.09.2025)
+$vorschauListe = variable(VARIABLETYPE_STRING, (string)$vorschauMitschnitt['variablen']['10253']['wert']);
+IPS_SetName($vorschauListe, 'Preisvorschaudaten');
+// Ihr letzter echter Eintrag endet am 22.09.2025 um 00:00 Ortszeit des nuc; dieser Test läuft in der Zeitzone des Rechners
+$vorschauEnde = date('Y-m-d H:i', (int)strtotime('2025-09-22 00:00:00 Europe/Berlin'));
+IPS_SetProperty($iid, 'PriceVariableID', $vorschauPreis);
+IPS_ApplyChanges($iid);
+pruefe(!in_array('price', $vorschauSchema()['type']['enum'], true) && !isset($vorschauSchema()['hours']) && !str_contains($vorschauWerkzeuge()['get_state']['description'], 'type=price'),
+    'ohne Preisvorschau nennt get_state weder type=price noch hours');
+$vorschauSetzen($vorschauListe);
+IPS_ApplyChanges($iid);
+pruefe(array_key_exists('PriceForecastVariableID', json_decode($m->ExportConfiguration(), true)), 'der Export nennt die Preisvorschau');
+pruefe(in_array($vorschauListe, $m->GetReferenceList(), true) && in_array($vorschauPreis, $m->GetReferenceList(), true),
+    'Liste und Strompreis sind als Referenz gemeldet, auch ohne Energiebilanz: ' . json_encode($m->GetReferenceList()));
+// Der Strompreis trägt noch keine Einheit: keine Preise, kein Typ, der Selbsttest sagt es
+$vorschauTest = $m->RunSelfTest();
+pruefe(str_contains($vorschauTest, 'Note: the price forecast Preisvorschaudaten (#' . $vorschauListe . ') has no unit, it takes it from the electricity price, whose presentation or profile needs ct/kWh or €/kWh as suffix'),
+    'Selbsttest: Strompreis ohne Einheit: ' . $vorschauTest);
+pruefe(!in_array('price', $vorschauSchema()['type']['enum'], true) && !isset($vorschauSchema()['hours']), 'ohne Einheit kein type=price');
+// Wie am nuc: der Strompreis in „Cent“
+IPS_CreateVariableProfile('HomeAgentTest.Cent', VARIABLETYPE_FLOAT);
+IPS_SetVariableProfileText('HomeAgentTest.Cent', '', ' ' . $vorschauMitschnitt['variablen']['37532']['einheit']);
+IPS_SetVariableCustomProfile($vorschauPreis, 'HomeAgentTest.Cent');
+pruefe(in_array('price', $vorschauSchema()['type']['enum'], true) && ($vorschauSchema()['hours']['type'] ?? '') === 'number', 'mit Einheit bietet get_state type=price und hours an: ' . json_encode($vorschauSchema()['hours'] ?? null));
+pruefe(str_contains($vorschauSchema()['type']['description'], 'price is not a device type: the coming electricity prices per hour from now')
+    && str_contains($vorschauWerkzeuge()['get_state']['description'], '"When is electricity cheapest tomorrow?" → type=price.')
+    && str_contains($vorschauWerkzeuge()['get_state']['description'], 'type=price, hours=3'), 'die Beschreibungen nennen den Weg: ' . $vorschauSchema()['type']['description']);
+$vorschauTest = $m->RunSelfTest();
+pruefe(str_contains($vorschauTest, 'Note: the price forecast Preisvorschaudaten (#' . $vorschauListe . ') holds no coming prices, its last entry ended ' . $vorschauEnde) && !str_contains($vorschauTest, 'has no unit'),
+    'Selbsttest: abgelaufene Liste: ' . $vorschauTest);
+pruefe($m->QueryState('', 'price', '', false) === 'The price forecast holds no coming prices; its last entry ended ' . $vorschauEnde . '.','über das Modul: die Absage der abgelaufenen Liste: ' . $m->QueryState('', 'price', '', false));
+// Eine Zahl statt einer Liste (der aktuelle Preis selbst)
+$vorschauSetzen($vorschauPreis);
+IPS_ApplyChanges($iid);
+$vorschauTest = $m->RunSelfTest();
+pruefe(str_contains($vorschauTest, 'Note: the price forecast Aktueller Preis (#' . $vorschauPreis . ') holds no list of prices; it needs a string variable with a JSON list whose entries have start, end and price'),
+    'Selbsttest: keine Liste: ' . $vorschauTest);
+// Die Stundenliste des Mitschnitts, um ganze Stunden verschoben, sodass sie wie am nuc mit der laufenden Stunde beginnt:
+// Die Uhr des Kernel-Stubs lässt sich nicht stellen. Preise und Aufbau bleiben die des Mitschnitts.
+$vorschauEintraege = json_decode((string)$vorschauMitschnitt['variablen']['58189']['wert'], true, 512, JSON_THROW_ON_ERROR);
+$vorschauVersatz = (time() - time() % 3600) - (int)$vorschauEintraege[0]['start'];
+SetValue($vorschauListe, json_encode(array_map(static fn (array $e): array => ['start' => $e['start'] + $vorschauVersatz, 'end' => $e['end'] + $vorschauVersatz] + $e, $vorschauEintraege)));
+$vorschauSetzen($vorschauListe);
+IPS_ApplyChanges($iid);
+$vorschauTest = $m->RunSelfTest();
+pruefe(!str_contains($vorschauTest, 'price forecast'), 'Selbsttest mit laufender Liste: kein Hinweis: ' . $vorschauTest);
+$vorschauAntwort = $m->QueryState('', 'price', '', false);
+pruefe(str_starts_with($vorschauAntwort, 'Electricity price for 15 hour(s) from ' . date('Y-m-d H:00') . ' to ') && str_contains($vorschauAntwort, ', in ct/kWh, now 51.3.'), 'über das Modul: die kommenden Preise: ' . mb_substr($vorschauAntwort, 0, 160));
+// Als Werkzeugaufruf mit hours: Die Antwort nennt das Fenster und endet mit Datum und Uhrzeit
+$vorschauAufruf = oderNull(static fn () => \Closure::bind(fn () => $this->callTool('get_state', ['type' => 'price', 'hours' => 3], null), $m, HomeAgent::class)());
+pruefe(is_array($vorschauAufruf) && ($vorschauAufruf['isError'] ?? true) === false && str_contains((string)($vorschauAufruf['text'] ?? ''), 'Cheapest 3 hour(s): ') && str_contains((string)($vorschauAufruf['text'] ?? ''), date('Y-m-d')),
+    'get_state mit type=price und hours=3 über das Modul: ' . mb_substr(json_encode($vorschauAufruf, JSON_UNESCAPED_UNICODE), 0, 300));
+IPS_SetProperty($iid, 'PriceVariableID', 0);
+$vorschauSetzen(0);
+IPS_ApplyChanges($iid);
 
 ende('Modul');

@@ -195,6 +195,10 @@ How to proceed:
      as PriceVariableID, the energy balance as the list Sources: one row per grid connection, solar
      plant and battery with meter and power. The meter at the grid connection belongs only in Sources,
      not also as type meter (it measures the grid import, not the consumption of the house).
+   - With a dynamic tariff the price forecast as PriceForecastVariableID: a string variable with the
+     coming prices as a JSON list (start, end, price), as the Tibber module writes it. Take the list
+     that was updated last (VariableUpdated); if there are hourly and quarter-hourly prices, the
+     quarter hours. Single variables per hour do not belong in the device list.
    - If a device is evidently connected more than once (e.g. through Matter and a bridge, with the
      same name and room), take the connection whose variables were updated last (VariableUpdated from
      IPS_GetVariable, not VariableChanged) and name the other one.
@@ -213,14 +217,14 @@ How to proceed:
    For devices that are already in the instance, ReadOnly, Invert and the names stay as they are; you
    change type or variables only if I agree in the table.
 4. Show me all proposals as tables: rooms (name, floor, aliases, temperature, humidity), devices (room, name, type,
-   variables), sources (type, name, meter, power) and the electricity price, the measurements of the
+   variables), sources (type, name, meter, power), the electricity price and the price forecast, the measurements of the
    heating as a separate block. Mark what is already in the instance and what is new or changes. With more than about 50 devices show only what is new or
    changed in the chat and write the whole tables to a file in the current working folder. Then wait
    for my OK. It applies to the tables, the open questions stay out; what I answer later you add in a
    second pass, again with a backup.
 5. After my OK: First write the output of HAGT_ExportConfiguration(<InstanceID>) unchanged to a file in
-   the current working folder with date and time in the name. Then enter rooms, devices, sources and
-   electricity price and apply. Create an access with HAGT_AddAccess for each assistant from step 0
+   the current working folder with date and time in the name. Then enter rooms, devices, sources,
+   electricity price and price forecast and apply. Create an access with HAGT_AddAccess for each assistant from step 0
    that does not have one yet; whether it needs InPath is in the hint. Existing rooms, devices
    and accesses stay, unless I have agreed to a change in the table.
    Status and token arrive a few seconds after applying. Then check with HAGT_ExportConfiguration that

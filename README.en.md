@@ -10,7 +10,7 @@ unambiguous answer. It only sees and switches the devices you release.
 > **Status:** beta, tried on three systems and by the first testers. The assistant queries and switches. It sets
 > brightness, colour, colour temperature, position, setpoints, operating mode and fan speed, stops blinds, starts
 > scenes and operates media players. It knows consumption and power also behind meters and sub-meters, for the house
-> also the costs, for heat pumps heat and performance factor. Histories of measured values and power and timelines of states come as text
+> also the costs and with a dynamic tariff the coming electricity prices, for heat pumps heat and performance factor. Histories of measured values and power and timelines of states come as text
 > and, in the Claude app, as charts. From cameras it fetches the stored still image and says when it was taken. The device list can be proposed from an Alexa instance.
 
 ## When do I need this?
@@ -341,6 +341,13 @@ the feed-in tariff in ct/kWh. Each hour counts grid
 import times the hourly mean price. These are working costs only, without base fee. Against the supplier's bill they
 differ by a few percent, because your own meter measures slightly differently and the archive only knows hourly means.
 
+With a dynamic tariff you can also enter the **price forecast**. It is a string variable with the coming prices as a
+JSON list, each entry with `start` and `end` as Unix time and `price`. The Tibber module writes such lists as
+"Preisvorschaudaten", for hours and for quarter hours. The prices of the list count in the unit of the electricity
+price, so the forecast needs it with its unit; it does not need an energy balance. The assistant then gives the
+[coming prices](#when-is-electricity-cheapest). If the list holds no coming prices any more, the answer says so and
+the self-test points it out.
+
 ### Heat pump
 
 Enter a heat pump as type appliance, with its power or its energy meter and optionally the heat meter and the heat
@@ -500,6 +507,20 @@ With the [electricity price](#electricity-price) entered, the house consumption 
 
 Costs exist only for the whole house. In the Claude app they also come as a chart, for example as a cumulative chart
 projected to the end of the year (see [charts](#charts-device-cards-and-templates-in-the-claude-app)).
+
+### "When is electricity cheapest?"
+
+With the [price forecast](#electricity-price) the assistant gives the coming prices: for each day the cheapest and the
+most expensive time, the average and the prices per hour. If you name a duration ("When is the dishwasher cheapest to
+run, it takes three hours?"), the module finds the cheapest continuous window:
+
+> Electricity price for 15 hour(s) from 2026-12-05 09:00 to 2026-12-06 00:00, in ct/kWh, now 48.5. The prices change
+> every 15 minutes, the hours give their average.
+> Today (2026-12-05): lowest 45.5 at 23:45, highest 59.6 at 17:30, average 52.4. Cheapest 3 hour(s): 11:30 to 14:30,
+> average 48.4. Per hour: 09:00 51.3, 10:00 50.7, 11:00 49.4, …
+> No prices for tomorrow yet.
+
+The prices for tomorrow are added as soon as the list holds them. The forecast does not give past prices.
 
 ### "What is drawing power right now?"
 
@@ -764,6 +785,8 @@ available. **Show protocol** shows the last 200 lines, **Download protocol** dow
 
 - The assistant cannot yet choose or start a program on a washing machine, dryer or dishwasher. The protection when
   switching off only works with operating state values the module knows (Home Connect, a boolean for "running").
+- The price forecast reads a list with `start`, `end` and `price` per entry, as the Tibber module writes it. Other
+  formats and the prices as a chart are not available yet.
 - Colour as text is not supported yet. The operating mode of a thermostat only works through a variable with an
   action; on Homematic wall thermostats `CONTROL_MODE` has none.
 - A camera gives its stored still image, no live view and no stream. Scaling an image down needs memory, about 45 MB

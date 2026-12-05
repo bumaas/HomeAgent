@@ -111,7 +111,7 @@ Backend. So laufen die Tests mit echten Mitschnitten.
 
 | Werkzeug | Zweck | Sichtbar |
 |---|---|---|
-| `get_state` | Zustand, Verbrauch, Leistung, Verlauf, Zeitleiste; Filter `room`, `floor`, `type`, `name`, `active_only`, `period`/`from`/`to` | immer |
+| `get_state` | Zustand, Verbrauch, Leistung, Verlauf, Zeitleiste; Filter `room`, `floor`, `type`, `name`, `active_only`, `period`/`from`/`to`; mit Preisvorschau `type=price` und `hours` | immer |
 | `set_state` | schalten und stellen (`command`, `percent`, `temperature`, `humidity`, `mode`, `fan_speed`, `color_temperature`, `color`, `volume`, `volume_change`, `mute`) | ohne „Nur abfragen“ |
 | `run_scene` | freigegebenes Skript oder Ablaufplan starten (`IPS_RunScript`, Ablaufplan braucht eine Aktion); Szenennamen in der Beschreibung | mit Szenen |
 | `show_chart` | Diagramm als MCP App | Clients mit Apps, Clients von Anthropic und der Connector von claude.ai (`sharesToolList`) immer |
@@ -274,6 +274,9 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
   Tests `check-kosten-zeitraum.php`, `check-module.php`.
 - **Einheit einer Variable** (`unitOf`): Suffix der wirksamen Darstellung, außer ihre Wertebereiche rechnen um oder tragen
   einen eigenen Suffix (`convertingIntervals`), dann der des Profils (Rohwerte). Test `check-module.php`.
+- **Preisvorschau** (`PriceForecastVariableID`, B118): Textvariable mit JSON-Liste (`start`, `end`, `price`; leeres `level` =
+  Platzhalter), Einheit vom Strompreis, auch ohne Bilanz. `get_state` mit `type=price` (`priceForecast`, ohne Raum, Name und
+  Zeitraum), `hours` sucht je Tag das günstigste Fenster; Absage und Selbsttest über `forecastProblem`. Test `check-preisvorschau.php`.
 - **Plausibilität der Zähler im Selbsttest** (`counterJumps`): erst die Gesamtprobe, dann je Monat Summe gegen Zuwachs des
   Zählerstands (`counterReadings`); die Schwellen (2 kWh, ein Fünftel des Medians, drei Viertel, zwei Mediane,
   `JUMP_KWH`, `JUMP_ABOVE`) sind an echten Fällen gemessen. Stand nach jetzt = Wert der Variable, wenn im letzten Tag

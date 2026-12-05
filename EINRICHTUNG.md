@@ -196,6 +196,11 @@ So gehst du vor:
      PriceVariableID, die Energiebilanz als Liste Sources: je Netzanschluss, PV-Anlage und Batterie
      eine Zeile mit Zähler und Leistung. Der Zähler am Netzanschluss gehört nur in Sources, nicht
      zusätzlich als meter (er misst den Netzbezug, nicht den Verbrauch des Hauses).
+   - Bei einem dynamischen Tarif die Preisvorschau als PriceForecastVariableID: eine Textvariable mit
+     den kommenden Preisen als JSON-Liste (start, end, price), wie das Tibber-Modul sie schreibt.
+     Nimm die Liste, die zuletzt aktualisiert wurde (VariableUpdated); gibt es Stunden- und
+     Viertelstundenpreise, die Viertelstunden. Einzelne Variablen je Stunde gehören nicht in die
+     Geräteliste.
    - Ist ein Gerät erkennbar mehrfach angebunden (etwa über Matter und eine Bridge, mit gleichem Namen
      und Raum), nimm die Anbindung, deren Variablen zuletzt aktualisiert wurden (VariableUpdated aus
      IPS_GetVariable, nicht VariableChanged), und nenne die andere.
@@ -215,14 +220,14 @@ So gehst du vor:
    Bei Geräten, die schon in der Instanz stehen, bleiben ReadOnly, Invert und die Namen, wie sie sind;
    Typ oder Variablen änderst du nur, wenn ich in der Tabelle zustimme.
 4. Zeig mir alle Vorschläge als Tabellen: Räume (Name, Etage, Aliase, Temperatur, Luftfeuchte), Geräte (Raum, Name, Typ,
-   Variablen), Quellen (Art, Name, Zähler, Leistung) und den Strompreis, die Messwerte der Heizung als
+   Variablen), Quellen (Art, Name, Zähler, Leistung), den Strompreis und die Preisvorschau, die Messwerte der Heizung als
    eigenen Block. Kennzeichne, was schon in der Instanz steht und was neu ist oder sich ändert. Bei mehr als etwa 50 Geräten zeigst du im Chat nur
    Neues und Änderungen und schreibst die ganzen Tabellen in eine Datei im aktuellen Arbeitsordner.
    Dann wartest du auf mein OK. Es gilt für die Tabellen, die offenen Fragen bleiben draußen; was ich
    davon später beantworte, trägst du in einem zweiten Durchgang nach, wieder mit Sicherung.
 5. Nach meinem OK: Schreib zuerst die Ausgabe von HAGT_ExportConfiguration(<InstanzID>) unverändert in
    eine Datei im aktuellen Arbeitsordner mit Datum und Uhrzeit im Namen. Trag dann Räume, Geräte,
-   Quellen und Strompreis ein und übernimm. Leg je Assistent aus Schritt 0, der noch keinen Zugang hat,
+   Quellen, Strompreis und Preisvorschau ein und übernimm. Leg je Assistent aus Schritt 0, der noch keinen Zugang hat,
    einen mit HAGT_AddAccess an; ob er InPath braucht, steht im Hinweistext. Vorhandene Räume, Geräte
    und Zugänge bleiben erhalten, außer ich habe einer Änderung in der Tabelle zugestimmt.
    Status und Token kommen einige Sekunden nach dem Übernehmen. Prüf dann mit

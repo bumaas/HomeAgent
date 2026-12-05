@@ -160,6 +160,8 @@ class HomeAgent extends IPSModuleStrict
         // Kosten in Euro (B72): Strompreis als archivierte Variable (ct/kWh oder €/kWh) und Einspeisevergütung in ct/kWh
         $this->RegisterPropertyInteger('PriceVariableID', 0);
         $this->RegisterPropertyFloat('FeedInTariff', 0.0);
+        // Preisvorschau (B118): Textvariable mit den kommenden Preisen als JSON-Liste (start, end, price)
+        $this->RegisterPropertyInteger('PriceForecastVariableID', 0);
 
         $this->RegisterHook($this->hookPath());
     }
@@ -492,6 +494,20 @@ class HomeAgent extends IPSModuleStrict
             $lines[] = $unit === ''
                 ? sprintf($this->Translate('Note: the electricity price %s has no unit, so there are no costs; its presentation or profile needs ct/kWh or €/kWh as suffix'), $named($this->priceVariable()))
                 : sprintf($this->Translate('Note: the electricity price %s has the unit "%s", which is neither cents nor euros, so there are no costs; its presentation or profile needs ct/kWh or €/kWh as suffix'), $named($this->priceVariable()), $unit);
+        }
+        // Preisvorschau (B118): Ohne Einheit, ohne Liste oder abgelaufen gibt es keine kommenden Preise
+        $forecast = $this->forecastVariable();
+        if ($forecast > 0) {
+            $forecastIndex = $this->deviceIndex();
+            $note = match ($forecastIndex->forecastProblem()) {
+                'unit'  => sprintf($this->Translate('Note: the price forecast %s has no unit, it takes it from the electricity price, whose presentation or profile needs ct/kWh or €/kWh as suffix'), $named($forecast)),
+                'list'  => sprintf($this->Translate('Note: the price forecast %s holds no list of prices; it needs a string variable with a JSON list whose entries have start, end and price'), $named($forecast)),
+                'stale' => sprintf($this->Translate('Note: the price forecast %s holds no coming prices, its last entry ended %s'), $named($forecast), date('Y-m-d H:i', $forecastIndex->forecastEnd())),
+                default => null,
+            };
+            if ($note !== null) {
+                $lines[] = $note;
+            }
         }
         // Umweltertrag ohne Strom: Die Wärme wäre zu niedrig, das Modul nennt dann nur den Ertrag
         foreach (DeviceIndex::yieldWithoutElectricity($list) as $index) {
@@ -2375,6 +2391,8 @@ class HomeAgent extends IPSModuleStrict
         // Kosten gibt es nur mit einem Strompreis in Cent oder Euro; ohne das Feld nennt es auch keine Beschreibung
         $price = $this->priceVariable();
         $hasCosts = $price > 0 && $this->priceUnitProblem($price) === null;
+        // Preisvorschau (B118): type=price und hours nur mit Liste und einer Einheit am Strompreis
+        $hasForecast = $this->hasForecast();
         $hasPower = $hasPowerBalance || array_any($this->usableDevices(), static fn (array $row): bool => isset(DeviceIndex::rolesOf($row)['power']));
         // Verlauf von Messwerten (Temperatur, Feuchte …) über dieselben Zeiträume.
         $hasHistory = array_any($this->usableDevices(), static fn (array $row): bool => DeviceIndex::isMeasured($row));
@@ -2422,6 +2440,7 @@ class HomeAgent extends IPSModuleStrict
                     // Abfragen je Tag und Tagesverbräuchen in kWh (nuc, 18.10.2026)
                     . '"Minimum and maximum power in October?" → type=power, from=' . date('Y') . '-10-01, to=' . date('Y') . '-10-31. ' : '')
                 . ($hasHistory ? '"How warm was it in the guest room over the last 30 days?" → room=Gast, type=temperature, from=' . date('Y-m-d', strtotime('-29 days')) . ', to=' . date('Y-m-d') . '. ' : '')
+                . ($hasForecast ? '"When is electricity cheapest tomorrow?" → type=price. "When should the dishwasher run, it takes three hours?" → type=price, hours=3. ' : '')
                 . (array_any($this->usableDevices(), static fn (array $row): bool => ($row['Type'] ?? '') === 'window' && in_array('open', DeviceIndex::abilitiesOf($row), true))
                     ? 'Windows marked "with drive" can be opened and closed with set_state, the others only report their state. ' : '')
                 . 'If nothing matches, the answer lists the known rooms and types. The last line gives the current date and time.'
@@ -2434,11 +2453,13 @@ class HomeAgent extends IPSModuleStrict
                     'room'        => ['type' => 'string', 'description' => 'Room as the user calls it, e.g. Küche. ' . $roomsText . ($defaultRule === '' ? 'Empty = all rooms.' : $defaultRule)],
                 ] + $floor + [
                     // type=power ist kein Gerätetyp (B84): Verlauf der Leistung mit Zeitraum, sonst die Leistung jetzt
-                    'type'        => ['type' => 'string', 'enum' => array_merge(array_keys(DeviceIndex::TYPES), $hasPower ? [DeviceIndex::POWER_TYPE] : []), 'description' => 'Device type. Empty = all types. A device the user names (e.g. floor heating) goes into name; leave type empty unless the type is clear.'
-                        . ($hasPower ? ' power is not a device type: all matching devices with a power value; with a period the minimum and maximum power with their time, for the whole house the house power per hour and the grid power; without a period the current power.' : '')],
+                    'type'        => ['type' => 'string', 'enum' => array_merge(array_keys(DeviceIndex::TYPES), $hasPower ? [DeviceIndex::POWER_TYPE] : [], $hasForecast ? [DeviceIndex::PRICE_TYPE] : []), 'description' => 'Device type. Empty = all types. A device the user names (e.g. floor heating) goes into name; leave type empty unless the type is clear.'
+                        . ($hasPower ? ' power is not a device type: all matching devices with a power value; with a period the minimum and maximum power with their time, for the whole house the house power per hour and the grid power; without a period the current power.' : '')
+                        // type=price ist kein Gerätetyp (B118): die kommenden Preise aus der Preisvorschau
+                        . ($hasForecast ? ' price is not a device type: the coming electricity prices per hour from now, with the lowest and highest price of each day; without room, name or period.' : '')],
                     'name'        => ['type' => 'string', 'description' => 'Device name or alias, a partial word is enough.'],
                     'active_only' => ['type' => 'boolean', 'description' => 'Only devices that are on, open or report presence.'],
-                ] + $period,
+                ] + $period + ($hasForecast ? ['hours' => ['type' => 'number', 'description' => 'Only with type=price: length in hours of the cheapest continuous window to find, for example 3 for a washing programme.']] : []),
                 'additionalProperties' => false,
             ],
             'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],
@@ -3148,6 +3169,7 @@ class HomeAgent extends IPSModuleStrict
         $index = new DeviceIndex($this->usableDevices(), $this->backend(), $this->roomIndex(), $defaultRoom);
         $index->addSources($this->usableSources());
         $index->setTariff($this->priceVariable(), (float)@$this->ReadPropertyFloat('FeedInTariff'));
+        $index->setForecast($this->forecastVariable(), $this->forecastUnitVariable());
         return $index;
     }
 
@@ -3202,6 +3224,31 @@ class HomeAgent extends IPSModuleStrict
         }
         $unit = trim($this->backend()->unit($price));
         return DeviceIndex::priceUnitKnown($unit) ? null : $unit;
+    }
+
+    /** Die Textvariable der Preisvorschau (B118), wenn sie existiert; sonst 0. */
+    private function forecastVariable(): int
+    {
+        // Vor dem Neuladen der Bibliothek gibt es die Property bei bestehenden Instanzen noch nicht.
+        $id = (int)@$this->ReadPropertyInteger('PriceForecastVariableID');
+        return $id > 1 && IPS_VariableExists($id) ? $id : 0;
+    }
+
+    /**
+     * Der Strompreis als Quelle der Einheit für die Preisvorschau: Die Liste trägt keine. Anders als für die Kosten
+     * (priceVariable) braucht es dafür keine Energiebilanz.
+     */
+    private function forecastUnitVariable(): int
+    {
+        $id = (int)@$this->ReadPropertyInteger('PriceVariableID');
+        return $id > 1 && IPS_VariableExists($id) ? $id : 0;
+    }
+
+    /** Gibt es die Preisvorschau samt Einheit? Nur dann nennt die Werkzeugliste type=price und hours. */
+    private function hasForecast(): bool
+    {
+        $unit = $this->forecastUnitVariable();
+        return $this->forecastVariable() > 0 && $unit > 0 && DeviceIndex::priceUnitKnown($this->backend()->unit($unit));
     }
 
     /**
@@ -3287,7 +3334,8 @@ class HomeAgent extends IPSModuleStrict
         foreach ($this->GetReferenceList() as $reference) {
             $this->UnregisterReference($reference);
         }
-        $variables = [$this->priceVariable()];
+        // Die Preisvorschau und der Strompreis als Quelle ihrer Einheit, auch ohne Energiebilanz
+        $variables = [$this->priceVariable(), $this->forecastVariable(), $this->forecastVariable() > 0 ? $this->forecastUnitVariable() : 0];
         foreach ($this->sources() as $source) {
             foreach (['EnergyIn', 'EnergyOut', 'PowerIn', 'PowerOut'] as $field) {
                 $variables[] = (int)($source[$field] ?? 0);

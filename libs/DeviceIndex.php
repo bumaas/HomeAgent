@@ -237,6 +237,13 @@ final class DeviceIndex
      * Leistung nennt je Gerät nur Minimum und Maximum (die Tabelle nur bei einem), deshalb mehr Geräte als beim Messwert.
      */
     public const POWER_TYPE = 'power';
+    /**
+     * type=price (B118) ist kein Gerätetyp: die kommenden Strompreise aus der Preisvorschau, mit hours das günstigste
+     * zusammenhängende Fenster. Den Typ gibt es nur mit eingetragener Preisvorschau.
+     */
+    public const PRICE_TYPE = 'price';
+    /** Längstes Fenster in Stunden, das hours suchen lässt. */
+    private const FORECAST_WINDOW_MAX = 48;
     /** So viele Tage nennt der Hinweis auf Stunden mit negativem Hausverbrauch. */
     private const INCONSISTENT_DAYS = 5;
 
@@ -684,6 +691,14 @@ final class DeviceIndex
         $period = trim((string)($arguments['period'] ?? ''));
         $fromText = trim((string)($arguments['from'] ?? ''));
         $toText = trim((string)($arguments['to'] ?? ''));
+
+        // Preisvorschau (B118): type=price fragt kein Gerät ab, hours gehört nur dazu
+        if ($type === self::PRICE_TYPE && $this->forecastVariable > 0) {
+            return $this->priceForecast($arguments);
+        }
+        if (($arguments['hours'] ?? null) !== null) {
+            return $this->fail($this->t('Parameter "hours" only works with type=price.'));
+        }
 
         // Freier Zeitraum: erster und letzter Tag, beide eingeschlossen; ohne „to“ nur der eine Tag. Mit Uhrzeit
         // (Burkhard 12.10.2026: „nicht stundengenau“) ganze Stunden: „from“ abgerundet, „to“ aufgerundet und das Ende,
@@ -7420,6 +7435,220 @@ final class DeviceIndex
             return true;
         }
         return str_contains($unit, '€') || str_contains($unit, 'eur') ? false : null;
+    }
+
+    /**
+     * Preisvorschau (B118): $listVariable ist eine Textvariable mit den kommenden Preisen als JSON-Liste, je Eintrag start
+     * und end (Unix-Zeit) und price, wie das Tibber-Modul sie schreibt. Die Liste trägt keine Einheit; sie gilt in der des
+     * Strompreises ($unitVariable: ct oder Cent, € oder EUR), geraten wird nicht. 0 = keine.
+     */
+    public function setForecast(int $listVariable, int $unitVariable): void
+    {
+        $this->forecastVariable = max(0, $listVariable);
+        $this->forecastUnitVariable = max(0, $unitVariable);
+        $this->forecastList = false;
+    }
+
+    private int $forecastVariable = 0;
+
+    private int $forecastUnitVariable = 0;
+
+    /** @var null|false|list<array{start: int, end: int, price: float}> false = noch nicht gelesen, null = keine Liste */
+    private null|array|false $forecastList = false;
+
+    /** Absage, wenn der Preisvorschau die Einheit fehlt */
+    private const NO_FORECAST_UNIT = 'The price forecast is not usable: it takes its unit from the electricity price of the module, and that is missing or has no suffix with ct/kWh or €/kWh.';
+
+    /**
+     * Die Einträge der Preisvorschau, aufsteigend; null = die Variable hält keine Liste. Ein Eintrag mit leerem „level“
+     * ist ein Platzhalter: Eine ältere Fassung des Tibber-Moduls füllt den noch nicht veröffentlichten Folgetag mit
+     * price 0 und level '' (Mitschnitt nuc, Liste vom 21.09.2025).
+     *
+     * @return null|list<array{start: int, end: int, price: float}>
+     */
+    private function forecastSlots(): ?array
+    {
+        if ($this->forecastList !== false) {
+            return $this->forecastList;
+        }
+        $read = $this->backend->read($this->forecastVariable);
+        $list = $read !== null && is_string($read['value']) ? json_decode($read['value'], true) : null;
+        $slots = [];
+        foreach (is_array($list) && array_is_list($list) ? $list : [] as $entry) {
+            if (!is_array($entry) || !is_numeric($entry['start'] ?? null) || !is_numeric($entry['end'] ?? null) || !is_numeric($entry['price'] ?? null)
+                || ($entry['level'] ?? null) === '' || (int)$entry['end'] <= (int)$entry['start']) {
+                continue;
+            }
+            $slots[] = ['start' => (int)$entry['start'], 'end' => (int)$entry['end'], 'price' => (float)$entry['price']];
+        }
+        usort($slots, static fn (array $a, array $b): int => $a['start'] <=> $b['start']);
+        return $this->forecastList = $slots === [] ? null : $slots;
+    }
+
+    /**
+     * Was der Preisvorschau fehlt, für Absage und Selbsttest: „unit“ (der Strompreis fehlt oder trägt keine Einheit in Cent
+     * oder Euro), „list“ (keine Liste), „stale“ (kein Eintrag reicht über jetzt hinaus); null = nichts oder keine Vorschau.
+     */
+    public function forecastProblem(): ?string
+    {
+        if ($this->forecastVariable === 0) {
+            return null;
+        }
+        if ($this->forecastCent() === null) {
+            return 'unit';
+        }
+        $slots = $this->forecastSlots();
+        if ($slots === null) {
+            return 'list';
+        }
+        $now = $this->backend->timestamp();
+        return array_any($slots, static fn (array $slot): bool => $slot['end'] > $now) ? null : 'stale';
+    }
+
+    /** Ende des letzten Eintrags der Preisvorschau als Unix-Zeit; 0 = keine Liste. */
+    public function forecastEnd(): int
+    {
+        $slots = $this->forecastSlots();
+        return $slots === null ? 0 : max(array_column($slots, 'end'));
+    }
+
+    /** Steht die Preisvorschau in Cent (true) oder Euro (false)? null = keine Angabe am Strompreis. */
+    private function forecastCent(): ?bool
+    {
+        return $this->forecastUnitVariable > 0 ? self::centUnit($this->backend->unit($this->forecastUnitVariable)) : null;
+    }
+
+    /** Mittlerer Preis von $from bis $to, gewichtet mit der Zeit; null, wenn die Einträge das Fenster nicht lückenlos decken. */
+    private static function windowAverage(array $slots, int $from, int $to): ?float
+    {
+        $sum = 0.0;
+        $covered = 0;
+        foreach ($slots as $slot) {
+            $share = min($to, $slot['end']) - max($from, $slot['start']);
+            if ($share > 0) {
+                $sum += $slot['price'] * $share;
+                $covered += $share;
+            }
+        }
+        return $to > $from && $covered === $to - $from ? $sum / ($to - $from) : null;
+    }
+
+    /**
+     * get_state mit type=price (B118): je Tag die günstigste und teuerste Zeit, das Mittel und die Preise je Stunde, in
+     * ct/kWh; mit hours das günstigste zusammenhängende Fenster, das an diesem Tag beginnt. Die laufende Stunde zählt mit
+     * allen ihren Einträgen; Minimum, Maximum, Mittel und Fenster zählen ab dem laufenden Eintrag.
+     *
+     * @return array{text: string, isError: bool}
+     */
+    private function priceForecast(array $arguments): array
+    {
+        $given = array_values(array_filter(['room', 'floor', 'name', 'active_only', 'period', 'from', 'to'], static function (string $key) use ($arguments): bool {
+            $value = $arguments[$key] ?? null;
+            return is_string($value) ? trim($value) !== '' : $value !== null && $value !== false;
+        }));
+        if ($given !== []) {
+            return $this->fail(sprintf($this->t('type=price gives the coming electricity prices of the house; leave out %s.'), implode(', ', $given)));
+        }
+        $hours = $arguments['hours'] ?? null;
+        $window = is_int($hours) || is_float($hours) ? (int)round($hours * 3600) : 0;
+        if ($hours !== null && ($window < 60 || $window > self::FORECAST_WINDOW_MAX * 3600)) {
+            return $this->fail(sprintf($this->t('Parameter "hours" must be a number of hours up to %d.'), self::FORECAST_WINDOW_MAX));
+        }
+        $problem = $this->forecastProblem();
+        if ($problem !== null) {
+            return $this->fail(match ($problem) {
+                'unit'  => $this->t(self::NO_FORECAST_UNIT),
+                'list'  => $this->t('The price forecast holds no list of prices.'),
+                default => sprintf($this->t('The price forecast holds no coming prices; its last entry ended %s.'), date('Y-m-d H:i', $this->forecastEnd())),
+            });
+        }
+        $now = $this->backend->timestamp();
+        // Ausgegeben wird immer in Cent; eine Liste in Euro rechnet erst die Ausgabe um
+        $factor = $this->forecastCent() === false ? 100.0 : 1.0;
+        $price = static fn (float $value): string => self::formatNumber($value * $factor);
+        $slots = (array)$this->forecastSlots();
+        $coming = array_values(array_filter($slots, static fn (array $slot): bool => $slot['end'] > $now));
+        // Mittel je Stunde, gewichtet mit der Dauer der Einträge; vergangene Stunden fallen weg
+        $hourSum = $hourTime = [];
+        foreach ($slots as $slot) {
+            $hour = self::sectionStart($slot['start'], 0);
+            if ($hour + 3600 <= $now && $slot['end'] <= $now) {
+                continue;
+            }
+            $length = $slot['end'] - $slot['start'];
+            $hourSum[$hour] = ($hourSum[$hour] ?? 0.0) + $slot['price'] * $length;
+            $hourTime[$hour] = ($hourTime[$hour] ?? 0) + $length;
+        }
+        ksort($hourSum);
+        $perDay = $byDay = [];
+        foreach ($hourSum as $hour => $sum) {
+            $perDay[date('Y-m-d', $hour)][] = date('H:i', $hour) . ' ' . $price($sum / $hourTime[$hour]);
+        }
+        foreach ($coming as $slot) {
+            $byDay[date('Y-m-d', $slot['start'])][] = $slot;
+        }
+        $current = $coming[0]['start'] <= $now ? $coming[0] : null;
+        $currentDay = $current === null ? '' : date('Y-m-d', $current['start']);
+        $today = date('Y-m-d', $now);
+        $tomorrow = date('Y-m-d', (int)mktime(12, 0, 0, (int)date('n', $now), (int)date('j', $now) + 1, (int)date('Y', $now)));
+
+        $from = date('Y-m-d H:i', (int)array_key_first($hourSum));
+        $to = date('Y-m-d H:i', max(array_column($coming, 'end')));
+        $head = $current === null
+            ? sprintf($this->t('Electricity price for %d hour(s) from %s to %s, in ct/kWh.'), count($hourSum), $from, $to)
+            : sprintf($this->t('Electricity price for %d hour(s) from %s to %s, in ct/kWh, now %s.'), count($hourSum), $from, $to, $price($current['price']));
+        $shortest = min(array_map(static fn (array $slot): int => $slot['end'] - $slot['start'], $coming));
+        if ($shortest < 3600) {
+            $head .= ' ' . sprintf($this->t('The prices change every %d minutes, the hours give their average.'), intdiv($shortest, 60));
+        }
+
+        $lines = [];
+        $fits = false;
+        foreach ($byDay as $day => $daySlots) {
+            $day = (string)$day;
+            $lowest = $highest = $daySlots[0];
+            $sum = $time = 0.0;
+            foreach ($daySlots as $slot) {
+                $lowest = $slot['price'] < $lowest['price'] ? $slot : $lowest;
+                $highest = $slot['price'] > $highest['price'] ? $slot : $highest;
+                $sum += $slot['price'] * ($slot['end'] - $slot['start']);
+                $time += $slot['end'] - $slot['start'];
+            }
+            $label = match ($day) {
+                $today    => $this->t('Today') . ' (' . $day . ')',
+                $tomorrow => $this->t('Tomorrow') . ' (' . $day . ')',
+                default   => $day,
+            };
+            $text = sprintf($this->t('%s: lowest %s at %s, highest %s at %s, average %s.'), $label, $price($lowest['price']), date('H:i', $lowest['start']),
+                $price($highest['price']), date('H:i', $highest['start']), $price($sum / $time));
+            if ($window > 0) {
+                // Beginn jetzt oder am Anfang eines kommenden Eintrags dieses Tages, bei gleichem Preis der frühere
+                $starts = array_column(array_filter($daySlots, static fn (array $slot): bool => $slot['start'] > $now), 'start');
+                if ($day === $currentDay) {
+                    array_unshift($starts, $now);
+                }
+                $best = null;
+                foreach ($starts as $start) {
+                    $average = self::windowAverage($coming, $start, $start + $window);
+                    if ($average !== null && ($best === null || $average < $best[1] - 1e-9)) {
+                        $best = [$start, $average];
+                    }
+                }
+                if ($best !== null) {
+                    $fits = true;
+                    $text .= ' ' . sprintf($this->t('Cheapest %s hour(s): %s to %s, average %s.'), self::formatNumber((float)$hours),
+                        $best[0] === $now ? $this->t('now') : date('H:i', $best[0]), date('H:i', $best[0] + $window), $price($best[1]));
+                }
+            }
+            $lines[] = $text . ' ' . sprintf($this->t('Per hour: %s.'), implode(', ', $perDay[$day] ?? []));
+        }
+        if (!isset($byDay[$tomorrow])) {
+            $lines[] = $this->t('No prices for tomorrow yet.');
+        }
+        if ($window > 0 && !$fits) {
+            $lines[] = sprintf($this->t('No window of %s hour(s) fits into the known prices.'), self::formatNumber((float)$hours));
+        }
+        return ['text' => $head . "\n" . implode("\n", $lines), 'isError' => false];
     }
 
     /**
