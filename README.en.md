@@ -811,8 +811,8 @@ available. **Show protocol** shows the last 200 lines, **Download protocol** dow
   "open" or "closed".
 - The endpoint speaks MCP over plain HTTP requests and offers no event stream. Clients that require
   an event stream (SSE) cannot connect directly. With OAuth only clients with a Client ID Metadata
-  Document can sign in; the Claude app has been tried. ChatGPT connects with the token, OAuth has not
-  been tried with it.
+  Document can sign in; the Claude app has been tried. ChatGPT connects with the token. The module accepts its
+  client document, signing in with OAuth has not been tried with ChatGPT yet.
 - Requests from a browser with a foreign origin (`Origin`) are rejected, even with the right token. The system's own names are its IP addresses, `localhost`, its host name (also with `.local`, `.fritz.box`, `.lan`, `.home.arpa`, `.home` or `.internal`) and the Connect address.
 - Tokens and pairing codes are the only lock, and through Symcon Connect the endpoint is reachable from the
   internet; so use generated tokens. Rejected logins and wrong pairing codes appear in the message log. After 20 of

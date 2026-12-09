@@ -89,6 +89,9 @@ Backend. So laufen die Tests mit echten Mitschnitten.
     erreichbare Adressen (`CURLOPT_PREREQFUNCTION`, NAT64 ausgeschlossen), Fehlschlag 60 s gemerkt, Dokument 1 h im
     Buffer `OAuthClients`. Höchstens `CLIENT_DOCUMENT_FETCHES` Abrufe je Minute; eine angegebene, nicht lesbare
     `client_id` ist ein Fehlversuch (Abruf ohne Anmeldung belegt einen Thread). Tests `check-module.php`, `check-oauth.php`.
+  - Nur öffentliche Clients: Ein Dokument gilt, wenn `token_endpoint_auth_method` `none` ist oder fehlt oder `none` in
+    seiner Liste `token_endpoint_auth_methods_supported` steht (ChatGPT nennt `private_key_jwt` und wählt aus der
+    Schnittmenge mit der Liste des Servers); `private_key_jwt` prüft das Modul nicht. Test `check-oauth.php`.
   - Kopplung mit Kopplungscode je Zugang (`HAGT_CreatePairingCode`, 6 Ziffern, 10 min, einmal, nach 5 Fehleingaben
     verfallen); der Client erbt den Zugang, gemerkt als SHA-256 seines Tokens. Neues Token trennt die Kopplungen.
   - Codes und Tokens nur als Hash in Buffern (`OAuthPairings`, `OAuthCodes`, `OAuthTokens`), Kopplungen im Attribut

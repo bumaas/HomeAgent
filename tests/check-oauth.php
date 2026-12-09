@@ -110,6 +110,22 @@ pruefe(OAuthServer::clientFromDocument($claudeId, '{"client_id":"' . $claudeId .
 pruefe(OAuthServer::clientFromDocument($claudeId, 'kein json') === null, 'kaputtes Dokument ergibt keinen Client');
 pruefe((OAuthServer::clientFromDocument($claudeId, '{"client_id":"' . $claudeId . '","redirect_uris":["https://x.example/cb"]}')['client_name'] ?? null) === 'claude.ai', 'ohne client_name gilt der Host');
 
+// ChatGPT (Forum 09.12.2026, „client document not usable“): Das Dokument nennt im Einzelfeld private_key_jwt und in
+// der Liste token_endpoint_auth_methods_supported auch none. Laut OpenAI-Doku wählt ChatGPT aus der Schnittmenge mit
+// der Liste des Servers, und das Modul bietet nur none an. Echt ist das Dokument (abgerufen am 09.12.2026, unverändert);
+// angenommen ist, dass ChatGPT den Code danach ohne Client Assertion tauscht, das ist noch an keiner Anlage erprobt.
+$chatgptText = (string)file_get_contents(__DIR__ . '/fixtures/oauth_chatgpt_cimd_2026-12-09.json');
+$chatgptId = 'https://chatgpt.com/oauth/client.json';
+$chatgpt = json_decode($chatgptText, true);
+pruefe(OAuthServer::clientIdAllowed($chatgptId) && $chatgpt['token_endpoint_auth_method'] === 'private_key_jwt', 'ChatGPTs client_id ist als CIMD-Adresse erlaubt, sein Einzelfeld nennt private_key_jwt');
+pruefe(array_values(array_intersect($chatgpt['token_endpoint_auth_methods_supported'], $as['token_endpoint_auth_methods_supported'])) === ['none'], 'ChatGPT und das Modul haben genau none gemeinsam');
+$chatgptClient = OAuthServer::clientFromDocument($chatgptId, $chatgptText);
+pruefe(($chatgptClient['client_name'] ?? null) === 'ChatGPT' && ($chatgptClient['redirect_uris'] ?? null) === ['https://chatgpt.com/connector_platform_oauth_redirect'], 'ChatGPTs Dokument ergibt Name und Rücksprungadresse, weil seine Liste none nennt: ' . json_encode($chatgptClient));
+pruefe(OAuthServer::clientFromDocument($chatgptId, (string)json_encode(['token_endpoint_auth_methods_supported' => ['private_key_jwt']] + $chatgpt)) === null, 'private_key_jwt ohne none in der Liste bleibt abgewiesen');
+pruefe(OAuthServer::clientFromDocument($chatgptId, (string)json_encode(array_diff_key($chatgpt, ['token_endpoint_auth_methods_supported' => 0]))) === null, 'private_key_jwt ohne Liste bleibt abgewiesen');
+pruefe(OAuthServer::clientFromDocument($chatgptId, (string)json_encode(['token_endpoint_auth_methods_supported' => 'none'] + $chatgpt)) === null, 'eine Angabe, die keine Liste ist, zählt nicht');
+pruefe(OAuthServer::clientFromDocument($chatgptId, (string)json_encode(['token_endpoint_auth_method' => 'client_secret_basic', 'token_endpoint_auth_methods_supported' => ['client_secret_basic', 'none']] + $chatgpt)) !== null, 'maßgeblich ist, dass der Client none kann, nicht was er bevorzugt');
+
 // Rücksprungadresse: genau, nur bei Loopback ohne Port (Claude Code wechselt den Port)
 $cb = 'https://claude.ai/api/mcp/auth_callback';
 pruefe(OAuthServer::redirectAllowed($cb, [$cb]), 'Claudes Callback passt genau');

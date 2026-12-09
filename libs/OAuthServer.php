@@ -152,7 +152,7 @@ final class OAuthServer
                 'response_types_supported'              => ['code'],
                 'grant_types_supported'                 => ['authorization_code', 'refresh_token'],
                 'code_challenge_methods_supported'      => ['S256'],
-                // Öffentliche Clients mit Client ID Metadata Document (Claude), ohne Secret
+                // Öffentliche Clients mit Client ID Metadata Document (Claude, ChatGPT), ohne Secret
                 'token_endpoint_auth_methods_supported' => ['none'],
                 'client_id_metadata_document_supported' => true,
                 'scopes_supported'                      => [self::SCOPE, 'offline_access'],
@@ -217,7 +217,10 @@ final class OAuthServer
 
     /**
      * Prüft ein abgerufenes Client-Dokument. Es muss sich selbst unter seiner Adresse nennen,
-     * mindestens eine Rücksprungadresse haben und ohne Secret auskommen.
+     * mindestens eine Rücksprungadresse haben und ohne Secret auskommen: Sein Einzelfeld
+     * token_endpoint_auth_method nennt none oder fehlt, oder none steht in seiner Liste
+     * token_endpoint_auth_methods_supported. ChatGPT nennt im Einzelfeld private_key_jwt und wählt aus der
+     * Schnittmenge seiner Liste mit der des Servers (Forum 09.12.2026); der Server bietet nur none an.
      *
      * @return ?array{client_id: string, client_name: string, redirect_uris: list<string>}
      */
@@ -231,7 +234,8 @@ final class OAuthServer
         if (!is_array($uris) || $uris === [] || !array_is_list($uris) || array_any($uris, static fn (mixed $uri): bool => !is_string($uri) || $uri === '')) {
             return null;
         }
-        if (($doc['token_endpoint_auth_method'] ?? 'none') !== 'none') {
+        $listed = $doc['token_endpoint_auth_methods_supported'] ?? null;
+        if (($doc['token_endpoint_auth_method'] ?? 'none') !== 'none' && !(is_array($listed) && in_array('none', $listed, true))) {
             return null;
         }
         $name = is_string($doc['client_name'] ?? null) && trim($doc['client_name']) !== '' ? trim($doc['client_name']) : (string)parse_url($clientId, PHP_URL_HOST);

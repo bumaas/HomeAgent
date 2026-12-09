@@ -118,6 +118,16 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   ist zurückgestellt: zwei Claude-Konten an einem Zugang würden sich gegenseitig abmelden.
   Ende zu Ende mit der Claude-App erprobt am 11.10.2026 (Connector mit „Jetzt anmelden“ und CIMD,
   Kopplungscode, danach `get_state`); die Token-Anfrage steht als Mitschnitt in der Fixture.
+  ChatGPT (Forum t/144611 #90, 09.12.2026, gemeldet mit 1.5 build 316): Die Anmeldung endete mit „client document not
+  usable“. Das Dokument unter `https://chatgpt.com/oauth/client.json` nennt im Einzelfeld `token_endpoint_auth_method`
+  `private_key_jwt` und in der Liste `token_endpoint_auth_methods_supported` `none` und `private_key_jwt`. Laut
+  OpenAI-Doku (developers.openai.com/plugins/build/auth) wählt ChatGPT aus der Schnittmenge dieser Liste mit der des
+  Servers und nimmt das Einzelfeld nur, wenn es darin liegt. `clientFromDocument` nimmt ein Dokument deshalb auch an,
+  wenn `none` in seiner Liste steht (1.6 build 322, Fixture `oauth_chatgpt_cimd_2026-12-09.json`, das Dokument
+  unverändert). Verworfen: `private_key_jwt` selbst prüfen (zweiter Abruf für `jwks_uri`, RS256, Schutz gegen
+  Wiederholung); neben PKCE, fester Rücksprungadresse und Kopplungscode ist es für die Kopplung nicht nötig. Nicht
+  belegt ist der Tausch des Codes mit ChatGPT: Der Token-Endpunkt verlangt `client_id` im Körper, eine mitgeschickte
+  Client Assertion bliebe ungeprüft.
 
 
 ## Werkzeuge

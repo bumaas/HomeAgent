@@ -2542,6 +2542,14 @@ $a = $autorisieren('GET', $abfrage);
 pruefe($a['status'] === 200 && count(HomeAgentHarness::$fetched) === 1, 'zweites GET: wieder die Seite, das Dokument kommt aus dem Zwischenspeicher');
 pruefe($fehlversuche() === '', 'ein GET zählt nicht als Fehlversuch');
 
+// ChatGPT (Forum 09.12.2026): Sein Dokument nennt im Einzelfeld private_key_jwt und in der Liste auch none, die Anmeldung
+// endete mit „client document not usable“. Fixture ist das echte Dokument vom 09.12.2026.
+$chatgptId = 'https://chatgpt.com/oauth/client.json';
+HomeAgentHarness::$documents[$chatgptId] = (string)file_get_contents(__DIR__ . '/fixtures/oauth_chatgpt_cimd_2026-12-09.json');
+$a = $autorisieren('GET', ['client_id' => $chatgptId, 'redirect_uri' => 'https://chatgpt.com/connector_platform_oauth_redirect'] + $abfrage);
+pruefe($a['status'] === 200 && str_contains($a['body'], 'ChatGPT') && str_contains($a['body'], 'chatgpt.com'), 'ChatGPT bekommt die Einwilligungsseite mit Name und Host: ' . $a['status']);
+pruefe($fehlversuche() === '', 'ChatGPTs Dokument zählt nicht als Fehlversuch');
+
 // Fehler vor der Prüfung der Rücksprungadresse: Fehlerseite, keine Weiterleitung
 $a = $autorisieren('GET', ['redirect_uri' => 'https://evil.example/cb'] + $abfrage);
 pruefe($a['status'] === 400 && !isset($a['headers']['Location']), 'fremde Rücksprungadresse: 400 ohne Weiterleitung');
