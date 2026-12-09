@@ -173,6 +173,9 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
 - **Richtung eines Rollladens:** Darstellung „Rollladen“, sonst Profil mit `.Reversed`, sonst Modul des Geräts
   (`OPEN_AT_MAX_MODULES`), sonst kleinster Wert offen; „Richtung umkehren“ dreht es. `percent` ist der Öffnungsgrad
   (0 zu, 100 offen). **Stopp** über Stoppvariable (Wahrheitswert oder Eintrag „Stop“), sonst `STOP_MODULES`.
+- **Fahrstatus** (`reportsMoving`): false, 0 und die Texte stop, stopped, idle heißen „steht“, alles andere „fährt“. Eine
+  Richtungsvariable wie HmIP `ACTIVITY_STATE` (3 im Stillstand) passt nicht, `PROCESS` schon; kein Sonderfall je
+  Hersteller, die Regel steht im Hinweistext. Test `check-module.php`.
 - **Fenster mit Antrieb** tragen in `get_state` „with drive“ (nicht bei „Nur abfragen“), bei gemischten Treffern zählt
   eine Schlusszeile sie.
 - **Raumklima:** `temperature` und `humidity` meinen das Klima des Raums, die Temperatur eines Geräts oder einer Anlage

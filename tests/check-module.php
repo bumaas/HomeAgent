@@ -4571,6 +4571,19 @@ foreach (['EINRICHTUNG.md' => ['PriceForecastVariableID', 'Preisvorschau'], 'EIN
         pruefe(str_contains($vorschauAuftrag, $muss), $vorschauDatei . ' nennt ' . $muss);
     }
 }
+// Fahrstatus und Stopp im Hinweistext (einfachich PN t/145179 #2, 09.12.2026): Sein Assistent fand MovingVariableID nur als
+// Feldname im Formular und wusste nicht, ob Homematic IP ACTIVITY_STATE passt. Die Wertelisten stammen von der Zentrale
+// (getParamsetDescription am Rollladenkanal, 09.12.2026): PROCESS STABLE 0, NOT_STABLE 1; ACTIVITY_STATE UNKNOWN 0, UP 1,
+// DOWN 2, STABLE 3.
+foreach ([
+    'A blind and a window with a drive can also have MovingVariableID (optional, only read, needs no action; it tells whether the device is moving right now; false, 0 or one of the texts stop, stopped and idle mean it stands still, every other value means it is moving; Homematic WORKING, Homematic IP PROCESS and the run status of the Velux KLF200 fit, Homematic IP ACTIVITY_STATE does not, it is 3 at rest; if no variable fits, the field stays empty)'
+        => 'Ein Rollladen und ein Fenster mit Antrieb können dazu MovingVariableID haben (optional, wird nur gelesen und braucht keine Aktion; sie sagt, ob das Gerät gerade fährt; false, 0 oder einer der Texte stop, stopped und idle heißen, dass es steht, jeder andere Wert, dass es fährt; es passen Homematic WORKING, Homematic IP PROCESS und der Laufstatus des Velux KLF200, nicht Homematic IP ACTIVITY_STATE, das im Stillstand auf 3 steht; passt keine Variable, bleibt das Feld leer)',
+    'StopVariableID (optional, a variable that halts the travel, a boolean with an action or a selection with the entry Stop; Homematic and Velux KLF200 devices are stopped without it)'
+        => 'StopVariableID (optional, eine Variable, die die Fahrt anhält, also ein Wahrheitswert mit Aktion oder eine Auswahl mit dem Eintrag Stop; Homematic- und Velux-KLF200-Geräte hält das Modul auch ohne sie an)',
+] as $en => $de) {
+    pruefe(str_contains($klimaHinweis, $en), 'Hinweistext nennt: ' . $en);
+    pruefe(str_contains($klimaHinweisDe, $de), 'Hinweistext deutsch nennt: ' . $de);
+}
 $vorschauWerkzeuge = static fn (): array => array_column(json_decode((string)json_encode(\Closure::bind(fn () => $this->tools(null, false), $m, HomeAgent::class)()), true), null, 'name');
 $vorschauSchema = static fn (): array => $vorschauWerkzeuge()['get_state']['inputSchema']['properties'];
 // Im roten Lauf gibt es die Property noch nicht; der Kernel-Stub wirft dann eine Exception

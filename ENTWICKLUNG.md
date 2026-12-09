@@ -232,6 +232,15 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   Anlass: Im Blindtest vom 11.10.2026 fuhren HA-Rollläden (Schieberegler 0 bis 100 %) falsch herum.
 - **Stopp:** über eine Stoppvariable (Wahrheitswert oder Eintrag „Stop“), sonst über das Modul des
   Geräts (`SymconDeviceBackend::STOP_MODULES`, Homematic und Velux KLF200).
+- **Fahrstatus:** `reportsMoving` liest einen Wahrheitswert, eine Zahl ungleich 0 oder einen Text außer leer, stop,
+  stopped und idle als „fährt“. Anlass 09.12.2026: Der Assistent eines Anwenders fand beim Einrichtungsauftrag
+  `MovingVariableID` nur als Feldname im Formular und wusste nicht, ob Homematic IP `ACTIVITY_STATE` passt; der
+  Hinweistext nannte weder Fahrstatus noch Stopp. Die Wertelisten von der Zentrale (`getParamsetDescription` am
+  Rollladenkanal): `PROCESS` STABLE 0, NOT_STABLE 1; `ACTIVITY_STATE` UNKNOWN 0, UP 1, DOWN 2, STABLE 3. Mit
+  `ACTIVITY_STATE` als Fahrstatus hieße der Zustand dauernd „fährt“, und `set_state` bestätigte die Fahrt ohne Beleg.
+  Verworfen: ein Sonderfall für `ACTIVITY_STATE` im Code (zu speziell, andere Aktoren bringen andere Aufzählungen)
+  und vorerst eine Prüfung im Selbsttest auf einen Fahrstatus, der im Stillstand „fährt“ meldet. Seit build 323 steht
+  die Regel im Hinweistext und in der README; nicht gemessen ist `PROCESS` während einer Fahrt.
 - **Fenster mit Antrieb** tragen in `get_state` den Zusatz „with drive“, sofern `set_state` sie fahren kann
   (nicht bei „nur abfragen“); die Beschreibung von `get_state` erklärt ihn. Anlass: Die Claude-App konnte
   „Welche Fenster kannst du öffnen?“ nicht beantworten. Antworten von `set_state` bleiben ohne Zusatz.
