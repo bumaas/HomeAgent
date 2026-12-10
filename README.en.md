@@ -299,7 +299,8 @@ section of the form. The dialog of a row shows the fields of its type:
 
 Without solar and battery one grid row with the import is enough. Several solar plants, batteries or grid connections
 each get a row of their own. The balance adds up the rows of a type, also backwards from the archive, and the answers
-name them. Each variable may appear only once in the list. If a row has an error, such as a missing variable, the whole
+name them. A grid meter with two tariff registers (HT and NT) gets one grid row per register. Each variable may appear
+only once in the list. If a row has an error, such as a missing variable, the whole
 balance is disabled, otherwise the house consumption would be wrong. If the balance used to be in single fields before
 an update, you will find it as the rows "Grid", "Solar" and "Battery" in the list; you may rename them.
 
@@ -811,8 +812,7 @@ available. **Show protocol** shows the last 200 lines, **Download protocol** dow
   "open" or "closed".
 - The endpoint speaks MCP over plain HTTP requests and offers no event stream. Clients that require
   an event stream (SSE) cannot connect directly. With OAuth only clients with a Client ID Metadata
-  Document can sign in; the Claude app has been tried. ChatGPT connects with the token. The module accepts its
-  client document, signing in with OAuth has not been tried with ChatGPT yet.
+  Document can sign in; the Claude app and ChatGPT have been tried. ChatGPT also connects with the token.
 - Requests from a browser with a foreign origin (`Origin`) are rejected, even with the right token. The system's own names are its IP addresses, `localhost`, its host name (also with `.local`, `.fritz.box`, `.lan`, `.home.arpa`, `.home` or `.internal`) and the Connect address.
 - Tokens and pairing codes are the only lock, and through Symcon Connect the endpoint is reachable from the
   internet; so use generated tokens. Rejected logins and wrong pairing codes appear in the message log. After 20 of

@@ -158,7 +158,8 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
 - **Datum und Uhrzeit** hängt `withNow()` in `module.php` an jede Antwort von `get_state`, nicht an Anleitung oder
   Werkzeugliste (Clients speichern beides lange).
 - **Hinweistext für Skripte und KI-Assistenten** (Label im Formular): genügt allein zum Einrichten; neue Felder und
-  Typen gehören auch dorthin, Funktionen immer mit voller Signatur (Symcon verlangt jeden Parameter). Der Auftrag in
+  Typen gehören auch dorthin, Funktionen immer mit voller Signatur (Symcon verlangt jeden Parameter). Ein Variablenfeld
+  mit 0 oder 1 ist nicht gesetzt, in jeder Liste und bei den Preis-Properties; das sagt der Text einmal für alle. Der Auftrag in
   `EINRICHTUNG.md`/`.en.md` baut darauf auf; was der Assistent suchen oder auslassen soll, gehört in beide Fassungen.
   Was der Anwender vor dem Absenden ändert, steht als Zeile ganz oben (`ZUGANGSDATEI`), alles andere erfragt der
   Agent; keine Platzhalter in Klammern für den Anwender (schwer zu finden). Test `check-module.php`.

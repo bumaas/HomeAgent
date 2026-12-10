@@ -142,6 +142,9 @@ How to proceed:
    sensors, choose the one of the room and name the others in the table.
 3. Devices: Go through all device instances, including ModBus, MQTT and cloud devices, and propose a
    release list with speakable names, unique per room.
+   The name from Alexa is only a clue: take room, type and consumer from the variable and its
+   device (a switched socket stays socket even if Alexa calls it "TV"). If name and device
+   contradict each other, name that as an open question to me.
    Add:
    - Lights, sockets, blinds, windows and doors, thermostats, media players, heating and ventilation
      (heat pump, hot water, air conditioners, ventilation systems). The climate of the rooms goes
@@ -169,7 +172,9 @@ How to proceed:
      switched-off device appears with its last mode.
    - For blinds also the moving state (MovingVariableID) where there is one. If with KNX the position
      instance has no feedback address, name that as an open question to me: its variable then only
-     shows the value sent.
+     shows the value sent. If a device provides target and actual position separately (Homematic
+     IP: two channels with LEVEL), enter the variable with the action and name that as an open
+     question to me: after operation at the push-button it can differ from the real position.
    - For windows with a drive, besides the position (LevelVariableID) also the contact or a state
      variable (StateVariableID) where there is one. If neither of the two is archived, name that as
      an open question to me: the window then has no timeline.
@@ -193,7 +198,10 @@ How to proceed:
      on the heating branches) you name as an open question for me to choose from.
    - Intermediate meters such as sub-distributions as type meter with MeteredBy, an electricity price
      as PriceVariableID, the energy balance as the list Sources: one row per grid connection, solar
-     plant and battery with meter and power. The meter at the grid connection belongs only in Sources,
+     plant and battery with meter and power. If the grid meter has two tariff registers (HT and NT),
+     each register gets a grid row of its own, the module adds them up; do not also enter a
+     calculated sum or a second meter of the same metering point, name them in the table instead.
+     The meter at the grid connection belongs only in Sources,
      not also as type meter (it measures the grid import, not the consumption of the house).
    - With a dynamic tariff the price forecast as PriceForecastVariableID: a string variable with the
      coming prices as a JSON list (start, end, price), as the Tibber module writes it. Take the list
@@ -202,6 +210,10 @@ How to proceed:
    - If a device is evidently connected more than once (e.g. through Matter and a bridge, with the
      same name and room), take the connection whose variables were updated last (VariableUpdated from
      IPS_GetVariable, not VariableChanged) and name the other one.
+   - One row per consumer. If several channels of a device have an action for the same output
+     (Homematic IP), take the first one with an action. Add groups (for example with Hue and
+     Shelly), mirrors and test objects only if they switch something that is not in the list
+     otherwise; "Test" in the name does not decide that. If in doubt, as an open question.
    Query only (ReadOnly): heating and ventilation, and sockets that power the network, servers or the
    home automation itself.
    Do not add, not even for querying: locks, alarm system, door openers, garage doors and gates. Do not
@@ -215,7 +227,9 @@ How to proceed:
    with only one row, a valve actuator where it is unclear which thermostat it belongs to, more than
    about twelve measurements of a heating system (then name the remaining ones for me to choose from).
    For devices that are already in the instance, ReadOnly, Invert and the names stay as they are; you
-   change type or variables only if I agree in the table.
+   change type or variables only if I agree in the table. If the name of an existing entry contradicts
+   the device of its variable (another room or another consumer in the object path), leave the row
+   as it is and name that as an open question to me with your proposal.
 4. Show me all proposals as tables: rooms (name, floor, aliases, temperature, humidity), devices (room, name, type,
    variables), sources (type, name, meter, power), the electricity price and the price forecast, the measurements of the
    heating as a separate block. Mark what is already in the instance and what is new or changes. With more than about 50 devices show only what is new or
@@ -229,7 +243,9 @@ How to proceed:
    and accesses stay, unless I have agreed to a change in the table.
    Status and token arrive a few seconds after applying. Then check with HAGT_ExportConfiguration that
    no access has an empty token, and run HAGT_RunSelfTest. Show me the errors. Name every note about
-   energy and heat meters and about the sign of a power as an open question to me. Only I know whether
+   energy and heat meters and about the sign of a power as an open question to me. Notes do not stop
+   you: if the self-test reports OK, saving is done and you name them in the summary; only an error
+   makes you stop and ask me. Only I know whether
    a blind, a window or a door counts the right way round: show me for each blind the direction from
    the self-test and its position according to Symcon, for each window and door its state according to
    Symcon, and ask me whether that is right. Set Invert only where I say it is swapped.

@@ -306,7 +306,8 @@ Netzanschluss, eine PV-Anlage oder eine Batterie. Jede Quelle ist eine Zeile der
 
 Ohne PV und Batterie genügt eine Zeile Netz mit dem Bezug. Mehrere PV-Anlagen, Batterien oder Netzanschlüsse bekommen
 je eine Zeile. Die Bilanz zählt die Zeilen einer Art zusammen, auch rückwirkend aus dem Archiv, und die Antworten
-nennen sie mit Namen. Jede Variable darf nur einmal in der Liste stehen. Hat eine Zeile einen Fehler, etwa eine
+nennen sie mit Namen. Ein Netzzähler mit zwei Tarifregistern (HT und NT) bekommt je Register eine Zeile Netz. Jede
+Variable darf nur einmal in der Liste stehen. Hat eine Zeile einen Fehler, etwa eine
 fehlende Variable, ist die ganze Bilanz gesperrt, sonst wäre der Hausverbrauch falsch. Stand die Bilanz vor einem
 Update in einzelnen Feldern, finden Sie sie als Zeilen „Netz“, „PV“ und „Batterie“ in der Liste; die Namen dürfen Sie
 ändern.
@@ -827,8 +828,8 @@ sie. Tokens und Kopplungscodes stehen nie darin. Abgewiesene Anfragen ohne Anmel
   Prozentzahl ohne „offen“ oder „geschlossen“.
 - Der Endpunkt spricht MCP über einfache HTTP-Anfragen und bietet keinen Datenstrom an. Clients, die
   zwingend einen Datenstrom (SSE) verlangen, können sich nicht direkt verbinden. Per OAuth melden sich
-  nur Clients mit einem Client ID Metadata Document an, erprobt ist die Claude-App. ChatGPT verbindet
-  sich mit dem Token. Sein Client-Dokument nimmt das Modul an, die Anmeldung per OAuth ist mit ChatGPT noch nicht erprobt.
+  nur Clients mit einem Client ID Metadata Document an, erprobt sind die Claude-App und ChatGPT. ChatGPT
+  verbindet sich auch mit dem Token.
 - Anfragen aus einem Browser mit fremder Herkunft (`Origin`) weist der Endpunkt ab, auch mit richtigem Token. Als eigen gelten die IP-Adressen der Anlage, `localhost`, ihr Rechnername (auch mit `.local`, `.fritz.box`, `.lan`, `.home.arpa`, `.home` oder `.internal`) und die Connect-Adresse.
 - Tokens und Kopplungscodes sind das einzige Schloss, und über Symcon Connect ist der Endpunkt aus dem Internet
   erreichbar; verwenden Sie deshalb erzeugte Tokens. Abgewiesene Anmeldungen und falsche Kopplungscodes stehen im

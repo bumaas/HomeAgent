@@ -210,6 +210,17 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   seitdem öffentlich in `EINRICHTUNG.md`, mit `curl` und einer Konfigurationsdatei, damit das Kennwort weder im Befehl
   noch im Chat steht. Gemessen dabei: Eine Anlage ohne Fernzugriff-Kennwort nimmt JSON-RPC im lokalen Netz ohne
   Anmeldung an (Testbox), mit Kennwort antwortet sie mit HTTP 401 und -41001 (nuc).
+  Prompttest eines Anwenders mit Codex (09. und 10.12.2026, Anlage mit 1700 Instanzen und 6500 Variablen): Der Auftrag
+  lief durch, der Assistent nannte zehn Stellen, an denen er raten oder fragen musste. Seit build 324 steht im
+  Hinweistext, dass 0 oder 1 bei jedem Variablenfeld „nicht gesetzt“ heißt (stand nur bei den Geräten, er las es aus dem
+  Export ab) und dass Zeilen derselben Art in `Sources` zusammenzählen, ein Netzzähler mit zwei Tarifregistern also zwei
+  Zeilen bekommt. Im Auftrag: Der Alexa-Name ist nur ein Anhalt (eine Steckdose hieß dort „Fernseher“), ein vorhandener
+  Eintrag, dessen Name dem Objektpfad seiner Variable widerspricht, wird offene Frage, je Verbraucher eine Zeile (bei
+  Homematic IP der erste Kanal mit Aktion; „Test“ im Namen entschied nichts, ein so benanntes Skript war aktiv),
+  getrennte Soll- und Istposition eines Rollladens als offene Frage, und Hinweise des Selbsttests halten bei OK nicht
+  auf (er meldete OK und sieben Abweichungen in alten Zählerdaten). Unverändert: Räume auf mehreren Etagen behalten den
+  gemeinsamen Alias, Richtung und Stellung bestätigt der Anwender. Zwei Tarifregister sind an keiner eigenen Anlage
+  gemessen; dass gleiche Zeilen zusammenzählen, prüft `check-quellen.php` an zwei Netzzeilen eines Mitschnitts.
 
 - **Ablaufpläne als Szenen** (build 243, B98): Der Szenendialog bot Ablaufpläne schon an (Durchsicht 24.10.2026). Am nuc
   belegt: `IPS_RunScript` auf einen Ablaufplan mit einem Schritt „Warten“ liefert `true`, die Ablaufplan-Statistik zeigt

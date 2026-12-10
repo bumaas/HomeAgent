@@ -4584,6 +4584,49 @@ foreach ([
     pruefe(str_contains($klimaHinweis, $en), 'Hinweistext nennt: ' . $en);
     pruefe(str_contains($klimaHinweisDe, $de), 'Hinweistext deutsch nennt: ' . $de);
 }
+// Abschluss des Prompttests (einfachich PN t/145179 #2 und #10, 09. und 10.12.2026, Codex an einer Anlage mit 1700 Instanzen
+// und 6500 Variablen): „nicht gesetzt“ stand nur bei den Geräten, und wie ein Netzzähler mit zwei Tarifregistern (HT, NT)
+// in die Bilanz gehört, stand nirgends.
+foreach ([
+    'Every variable field works that way, also in Rooms and Sources and in the properties PriceVariableID and PriceForecastVariableID: 0 or 1 means not set, a missing key in a list counts as 0.'
+        => 'So ist es bei jedem Variablenfeld, auch in Rooms und Sources und bei den Properties PriceVariableID und PriceForecastVariableID: 0 oder 1 bedeutet nicht gesetzt, ein fehlender Schlüssel in einer Liste zählt als 0.',
+    'Rows of the same type add up; a grid meter with two tariff registers (HT and NT) gets one grid row per register.'
+        => 'Zeilen derselben Art zählen zusammen; ein Netzzähler mit zwei Tarifregistern (HT und NT) bekommt je Register eine Zeile grid.',
+] as $en => $de) {
+    pruefe(str_contains($klimaHinweis, $en), 'Hinweistext nennt: ' . $en);
+    pruefe(str_contains($klimaHinweisDe, $de), 'Hinweistext deutsch nennt: ' . $de);
+}
+// Derselbe Prompttest, Stellen des Auftrags: Alexa führte eine Steckdose als „Fernseher“, ein vorhandener Name widersprach
+// dem Objektpfad seiner Variable, mehrere Kanäle schalteten denselben Verbraucher, drei Rollladenaktoren lieferten Soll-
+// und Istposition getrennt, und nach einem Selbsttest mit OK und Hinweisen war unklar, ob der Assistent anhalten soll.
+foreach ([
+    'EINRICHTUNG.md' => [
+        'Der Name aus Alexa ist nur ein Anhalt', 'eine Schaltsteckdose bleibt socket', 'Je Verbraucher eine Zeile',
+        'nimm den ersten mit Aktion', '„Test“ im Namen entscheidet das nicht', 'zwei Tarifregister (HT und NT)',
+        'einen zweiten Zähler derselben Messstelle', 'Soll- und Istposition getrennt', 'Widerspricht der Name eines vorhandenen Eintrags',
+        'Hinweise halten dich nicht auf', 'nur bei einem Fehler hältst du an',
+    ],
+    'EINRICHTUNG.en.md' => [
+        'The name from Alexa is only a clue', 'a switched socket stays socket', 'One row per consumer',
+        'take the first one with an action', '"Test" in the name does not decide that', 'two tariff registers (HT and NT)',
+        'a second meter of the same metering point', 'target and actual position separately', 'If the name of an existing entry contradicts',
+        'Notes do not stop you', 'only an error makes you stop',
+    ],
+] as $abschlussDatei => $abschlussMuster) {
+    $abschlussAuftrag = (string)preg_replace('/\s+/', ' ', (string)file_get_contents(dirname(__DIR__) . '/' . $abschlussDatei));
+    foreach ($abschlussMuster as $muss) {
+        pruefe(str_contains($abschlussAuftrag, $muss), $abschlussDatei . ' nennt ' . $muss);
+    }
+}
+// Die Anmeldung per OAuth mit ChatGPT hat ein Anwender bestätigt (Forum t/144611 #92, 09.12.2026, 1.6 build 322).
+foreach ([
+    'README.md'    => ['erprobt sind die Claude-App und ChatGPT', 'mit ChatGPT noch nicht erprobt'],
+    'README.en.md' => ['the Claude app and ChatGPT have been tried', 'not been tried with ChatGPT yet'],
+] as $erprobtDatei => [$erprobtNeu, $erprobtAlt]) {
+    $erprobtText = (string)preg_replace('/\s+/', ' ', (string)file_get_contents(dirname(__DIR__) . '/' . $erprobtDatei));
+    pruefe(str_contains($erprobtText, $erprobtNeu), $erprobtDatei . ' nennt ' . $erprobtNeu);
+    pruefe(!str_contains($erprobtText, $erprobtAlt), $erprobtDatei . ' enthält nicht mehr: ' . $erprobtAlt);
+}
 $vorschauWerkzeuge = static fn (): array => array_column(json_decode((string)json_encode(\Closure::bind(fn () => $this->tools(null, false), $m, HomeAgent::class)()), true), null, 'name');
 $vorschauSchema = static fn (): array => $vorschauWerkzeuge()['get_state']['inputSchema']['properties'];
 // Im roten Lauf gibt es die Property noch nicht; der Kernel-Stub wirft dann eine Exception

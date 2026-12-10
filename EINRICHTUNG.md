@@ -144,6 +144,9 @@ So gehst du vor:
    Fühler, wähl den des Raums und nenne die anderen in der Tabelle.
 3. Geräte: Geh alle Geräteinstanzen durch, auch ModBus-, MQTT- und Cloud-Geräte, und schlag eine
    Freigabeliste vor, mit sprechbaren Namen, je Raum eindeutig.
+   Der Name aus Alexa ist nur ein Anhalt: Raum, Typ und Verbraucher bestimmst du aus der Variable
+   und ihrem Gerät (eine Schaltsteckdose bleibt socket, auch wenn sie in Alexa „Fernseher“ heißt).
+   Widersprechen sich Name und Gerät, nennst du mir das als offene Frage.
    Aufnehmen:
    - Lichter, Steckdosen, Rollläden, Fenster und Türen, Thermostate, Mediaplayer, Heizung und Lüftung
      (Wärmepumpe, Warmwasser, Klimageräte, Lüftungsanlagen). Das Klima der Räume steht in der
@@ -170,7 +173,9 @@ So gehst du vor:
      erscheint ein ausgeschaltetes Gerät mit seiner letzten Betriebsart.
    - Bei Rollläden auch den Fahrstatus (MovingVariableID), wo es ihn gibt. Hat bei KNX die Instanz der
      Position keine Rückmeldeadresse, nennst du mir das als offene Frage: Ihre Variable zeigt dann nur
-     den gesendeten Wert.
+     den gesendeten Wert. Liefert ein Gerät Soll- und Istposition getrennt (Homematic IP: zwei
+     Kanäle mit LEVEL), trägst du die Variable mit Aktion ein und nennst mir das als offene Frage:
+     Nach einer Bedienung am Taster kann sie vom Stand abweichen.
    - Bei Fenstern mit Antrieb neben der Position (LevelVariableID) auch den Kontakt oder eine
      Zustandsvariable (StateVariableID), wo es sie gibt. Ist von beiden keine archiviert, nennst du
      mir das als offene Frage: Dann gibt es für das Fenster keine Zeitleiste.
@@ -194,7 +199,10 @@ So gehst du vor:
      offene Frage zur Auswahl.
    - Zwischenzähler wie Unterverteilungen als Typ meter mit MeteredBy, einen Strompreis als
      PriceVariableID, die Energiebilanz als Liste Sources: je Netzanschluss, PV-Anlage und Batterie
-     eine Zeile mit Zähler und Leistung. Der Zähler am Netzanschluss gehört nur in Sources, nicht
+     eine Zeile mit Zähler und Leistung. Hat der Netzzähler zwei Tarifregister (HT und NT), bekommt
+     jedes Register eine eigene Zeile grid, das Modul zählt sie zusammen; eine berechnete Summe oder
+     einen zweiten Zähler derselben Messstelle trägst du nicht zusätzlich ein, sondern nennst sie
+     mir in der Tabelle. Der Zähler am Netzanschluss gehört nur in Sources, nicht
      zusätzlich als meter (er misst den Netzbezug, nicht den Verbrauch des Hauses).
    - Bei einem dynamischen Tarif die Preisvorschau als PriceForecastVariableID: eine Textvariable mit
      den kommenden Preisen als JSON-Liste (start, end, price), wie das Tibber-Modul sie schreibt.
@@ -204,6 +212,10 @@ So gehst du vor:
    - Ist ein Gerät erkennbar mehrfach angebunden (etwa über Matter und eine Bridge, mit gleichem Namen
      und Raum), nimm die Anbindung, deren Variablen zuletzt aktualisiert wurden (VariableUpdated aus
      IPS_GetVariable, nicht VariableChanged), und nenne die andere.
+   - Je Verbraucher eine Zeile. Haben mehrere Kanäle eines Geräts eine Aktion für denselben Ausgang
+     (Homematic IP), nimm den ersten mit Aktion. Gruppen (etwa bei Hue und Shelly), Spiegel und
+     Testobjekte nimmst du nur auf, wenn sie etwas schalten, das sonst nicht in der Liste steht;
+     „Test“ im Namen entscheidet das nicht. Im Zweifel als offene Frage.
    Nur abfragen (ReadOnly): Heizung und Lüftung, dazu Steckdosen, an denen Netzwerk, Server oder die
    Hausautomation selbst hängen.
    Nicht aufnehmen, auch nicht zum Abfragen: Schlösser, Alarmanlage, Türöffner, Garagentore und Tore.
@@ -218,7 +230,10 @@ So gehst du vor:
    Stellantrieb, bei dem unklar ist, zu welchem Thermostat er gehört, mehr als etwa zwölf Messwerte
    einer Heizungsanlage (dann nennst du mir die übrigen zur Auswahl).
    Bei Geräten, die schon in der Instanz stehen, bleiben ReadOnly, Invert und die Namen, wie sie sind;
-   Typ oder Variablen änderst du nur, wenn ich in der Tabelle zustimme.
+   Typ oder Variablen änderst du nur, wenn ich in der Tabelle zustimme. Widerspricht der Name eines
+   vorhandenen Eintrags dem Gerät seiner Variable (anderer Raum oder anderer Verbraucher im
+   Objektpfad), lässt du die Zeile, wie sie ist, und nennst mir das als offene Frage mit deinem
+   Vorschlag.
 4. Zeig mir alle Vorschläge als Tabellen: Räume (Name, Etage, Aliase, Temperatur, Luftfeuchte), Geräte (Raum, Name, Typ,
    Variablen), Quellen (Art, Name, Zähler, Leistung), den Strompreis und die Preisvorschau, die Messwerte der Heizung als
    eigenen Block. Kennzeichne, was schon in der Instanz steht und was neu ist oder sich ändert. Bei mehr als etwa 50 Geräten zeigst du im Chat nur
@@ -233,7 +248,9 @@ So gehst du vor:
    Status und Token kommen einige Sekunden nach dem Übernehmen. Prüf dann mit
    HAGT_ExportConfiguration, dass kein Zugang ein leeres Token hat, und führ HAGT_RunSelfTest aus. Zeig
    mir die Fehler. Jeden Hinweis zu Energie- und Wärmezählern und zum Vorzeichen einer Leistung nennst
-   du mir als offene Frage. Ob ein Rollladen, ein Fenster oder eine Tür richtig herum zählt, weiß nur
+   du mir als offene Frage. Hinweise halten dich nicht auf: Meldet der Selbsttest OK, ist das
+   Speichern fertig, und du nennst sie in der Zusammenfassung; nur bei einem Fehler hältst du an
+   und fragst mich. Ob ein Rollladen, ein Fenster oder eine Tür richtig herum zählt, weiß nur
    ich: Zeig mir je Rollladen die Richtung aus dem Selbsttest und den Stand laut Symcon, je Fenster und
    Tür den Zustand laut Symcon, und frag mich, ob das stimmt. Invert setzt du nur dort, wo ich sage,
    dass es vertauscht ist.
