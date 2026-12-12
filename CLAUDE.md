@@ -212,6 +212,8 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
 - **Hausgerät mit Betriebsstatus** (`operation`, `remaining` am `appliance`, B117): Status hinter „on“ (ohne Steckdose als
   Zustand), Restlaufzeit nur bei laufendem Programm, aktiv heißt „Programm läuft“ (`programRunning`), nur der Schalter der
   Karte folgt der Steckdose; `off` lässt es dann ohne Namen oder Karte aus, Zeitleiste aus dem Status. Test `check-hausgeraete.php`.
+- **Text als Schaltzustand eines Hausgeräts** (B121, Kochfeld ohne Steckdose) gilt als Betriebsstatus (`statusAsState`,
+  `operationVariable`): zählt bei `active_only`, Zeitleiste mit den Texten der Einträge. Test `check-betriebsstatus-zustand.php`.
 - **Kamera** (`camera`, B102): Fähigkeit `image` = Medienobjekt vom Typ Bild (`ImageMediaID`, die einzige Fähigkeit ohne
   Variable, nur über `DeviceBackend::image()`). `get_state` nennt die Aufnahmezeit (`cameraText`), das Modul frischt nie auf
   und fasst Streams nicht an (Zugangsdaten in der Adresse). Test `check-kamera.php`.

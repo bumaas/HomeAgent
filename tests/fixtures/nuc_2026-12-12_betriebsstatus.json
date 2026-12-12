@@ -1,0 +1,231 @@
+{
+    "_quelle": "nuc 12.12.2026, nur gelesen über SymconDeviceBackend (read, hasAction, unit, options, stateSeries seit dem 10.12.2026). Echt sind Werte, Texte, Einträge, Aktion ja/nein, Archivstatus, Rohwerte und die zwei Zeilen der Freigabeliste (ohne die leeren Felder). Beide Geräte standen auf „Inaktiv“; der Betriebsstatus des Backofens ist nicht archiviert.",
+    "zeitzone": "Europe/Berlin",
+    "jetzt": 1797064903,
+    "geraete": [
+        {
+            "Room": "Küche",
+            "Name": "Backofen",
+            "Aliases": "",
+            "Type": "appliance",
+            "ReadOnly": true,
+            "StateVariableID": 17057,
+            "InsideVariableID": 54367
+        },
+        {
+            "Room": "Küche",
+            "Name": "Kochfeld",
+            "Aliases": "",
+            "Type": "appliance",
+            "ReadOnly": true,
+            "StateVariableID": 49681
+        }
+    ],
+    "variablen": {
+        "49681": {
+            "name": "Kochfeld: Betriebsstatus",
+            "typ": 3,
+            "wert": "BSH.Common.EnumType.OperationState.Inactive",
+            "formatiert": "Inaktiv",
+            "aktion": false,
+            "einheit": "",
+            "optionen": [
+                [
+                    "BSH.Common.EnumType.OperationState.Ready",
+                    "Bereit"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Run",
+                    "Läuft"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Finished",
+                    "Fertig"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Pause",
+                    "Pause"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Aborting",
+                    "Abbrechen"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Inactive",
+                    "Inaktiv"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Error",
+                    "Fehler"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.DelayedStart",
+                    "Verzögerter Start"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.ActionRequired",
+                    "Aktion erforderlich"
+                ]
+            ],
+            "geloggt": true,
+            "rohwerte": [
+                [
+                    1796840482,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ],
+                [
+                    1796905381,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1796905395,
+                    "BSH.Common.EnumType.OperationState.Run"
+                ],
+                [
+                    1796907784,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ],
+                [
+                    1796926158,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1796926163,
+                    "BSH.Common.EnumType.OperationState.Run"
+                ],
+                [
+                    1796926897,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1796926927,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ],
+                [
+                    1796981988,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1796982016,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ],
+                [
+                    1796989589,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1796989593,
+                    "BSH.Common.EnumType.OperationState.Run"
+                ],
+                [
+                    1796989663,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ],
+                [
+                    1796991765,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1796991794,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ],
+                [
+                    1796991797,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1796991800,
+                    "BSH.Common.EnumType.OperationState.Run"
+                ],
+                [
+                    1796993566,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1796993598,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ],
+                [
+                    1797007994,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1797007998,
+                    "BSH.Common.EnumType.OperationState.Run"
+                ],
+                [
+                    1797009696,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ],
+                [
+                    1797012362,
+                    "BSH.Common.EnumType.OperationState.Ready"
+                ],
+                [
+                    1797012365,
+                    "BSH.Common.EnumType.OperationState.Run"
+                ],
+                [
+                    1797014510,
+                    "BSH.Common.EnumType.OperationState.Inactive"
+                ]
+            ]
+        },
+        "17057": {
+            "name": "Backofen: Betriebsstatus",
+            "typ": 3,
+            "wert": "BSH.Common.EnumType.OperationState.Inactive",
+            "formatiert": "Inaktiv",
+            "aktion": false,
+            "einheit": "",
+            "optionen": [
+                [
+                    "BSH.Common.EnumType.OperationState.Ready",
+                    "Bereit"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Run",
+                    "Läuft"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Finished",
+                    "Fertig"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Pause",
+                    "Pause"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Aborting",
+                    "Abbrechen"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Inactive",
+                    "Inaktiv"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.Error",
+                    "Fehler"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.DelayedStart",
+                    "Verzögerter Start"
+                ],
+                [
+                    "BSH.Common.EnumType.OperationState.ActionRequired",
+                    "Aktion erforderlich"
+                ]
+            ],
+            "geloggt": false
+        },
+        "54367": {
+            "name": "Backofen: Aktuelle Temperatur",
+            "typ": 1,
+            "wert": 21,
+            "formatiert": "21 °C",
+            "aktion": false,
+            "einheit": "°C",
+            "geloggt": false
+        }
+    }
+}

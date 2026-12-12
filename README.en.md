@@ -461,7 +461,8 @@ Some types need a few more words:
   when a program runs, not just because the socket is on. "Basement off" leaves a device with a running program on and
   says so; it can then only be switched off with its name or from its card. The switch on the card shows and switches
   the socket. Over a period the timeline comes from the operating state if it is archived. Enter a device without a
-  socket with power and operating state, the row then reads "Running, 2:50:00 left (4.7 W)".
+  socket with power and operating state, the row then reads "Running, 2:50:00 left (4.7 W)". Without power (oven, hob)
+  the operating state goes into the field **Switching state**; it has to be a text variable for this.
 
 ### "How much electricity did we use last month?"
 

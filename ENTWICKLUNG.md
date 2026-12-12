@@ -553,6 +553,17 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   Angenommen und im Test so markiert: die Zeilen der Freigabeliste und die ausgeschaltete Steckdose des Trockners.
   Noch nicht: Programm wählen, Start/Pause/Stop, Optionen, Startzeit, Karte mit Programmauswahl, Hinweis im Selbsttest
   bei unbekannten Statuswerten.
+- **Betriebsstatus als Schaltzustand** (B121, build 325, 12.12.2026): Kochfeld und Backofen am nuc haben keine Steckdose
+  und keine Leistung, ihr Betriebsstatus (Text, Home Connect) steht in `StateVariableID`. Die Zeitleiste nannte
+  „BSH.Common.EnumType.OperationState.Run 1 h 35 min“, weil ohne `operation` die Wörter an/aus galten, und `active_only`
+  zählte beide nie, auch das laufende Kochfeld nicht. Jetzt gilt ein Text als Zustand eines `appliance` wie der
+  Betriebsstatus. Verworfen: `operation` allein als Pflichtfähigkeit. Das hätte jede Anlage zum Umtragen gezwungen.
+  - Entscheidend ist der Wert (ein Text), nicht, ob die Variable Einträge hat. Ein unbekannter Text zählt weiter nicht
+    als an oder aus.
+  - Steht der Status in beiden Feldern, zählt er einmal. Der Schutz „off nur mit Namen“ gilt hier nicht: Es gibt keinen
+    Schalter, die Absage heißt weiter „cannot be switched“.
+  - Fixture `nuc_2026-12-12_betriebsstatus.json`. Beim Mitschnitt war das Kochfeld inaktiv; für „Läuft“ steht die Uhr des
+    Tests auf einem Zeitpunkt, zu dem das Archiv „Run“ zeigt.
 - **Innentemperatur am Gerät** (13.11.2026, dritte Stufe): Der Fühler in Kühlschrank oder Kühltruhe gehört zum Gerät,
   so wie Leistung und Zähler. An der Anlage des Anlasses stehen drei Kühlgeräte als Messsteckdosen im Keller, ihre
   1-Wire-Fühler standen daneben als eigene Zeilen. Mit `InsideVariableID` lautet die Zeile „off (0.0 W, inside

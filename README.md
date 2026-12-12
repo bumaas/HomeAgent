@@ -471,7 +471,8 @@ Zu einigen Typen gibt es mehr zu sagen:
   und sagt das; ausschalten lässt es sich dann nur mit seinem Namen oder von der Karte. Der Schalter der Karte zeigt
   und schaltet die Steckdose. Über einen Zeitraum kommt die Zeitleiste aus dem Betriebsstatus, wenn er archiviert ist.
   Ein Gerät ohne Steckdose tragen Sie mit Leistung und Betriebsstatus ein, die Zeile lautet dann „Läuft, noch 2:50:00
-  (4.7 W)“.
+  (4.7 W)“. Ohne Leistung (Backofen, Kochfeld) kommt der Betriebsstatus in das Feld **Schaltzustand**, er muss dafür
+  eine Textvariable sein.
 
 ### „Wie viel Strom haben wir letzten Monat verbraucht?“
 

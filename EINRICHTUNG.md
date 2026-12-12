@@ -160,7 +160,8 @@ So gehst du vor:
    - Waschmaschine, Trockner, Spülmaschine und ähnliche Hausgeräte als appliance: die Steckdose mit
      Schaltzustand und Leistung, dazu aus der Instanz des Geräts (etwa Home Connect) den Betriebsstatus
      als OperationVariableID und die Restlaufzeit als RemainingVariableID, in derselben Zeile statt
-     als eigene Messwerte.
+     als eigene Messwerte. Bei einem Gerät ohne Steckdose und ohne Leistung (Backofen, Kochfeld) ist
+     der Betriebsstatus die StateVariableID, mit ReadOnly.
    - Melder zum Abfragen: Wassermelder als water_leak, Rauchmelder als measurement.
    - Kameras als Typ camera, wenn es zu ihnen ein Medienobjekt vom Typ Bild mit einem Standbild gibt
      (IPS_GetMediaListByType(1), etwa unter einem Image Grabber); das ist ImageMediaID. Streams

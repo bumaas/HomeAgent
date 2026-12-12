@@ -1410,6 +1410,8 @@ final class DeviceIndex
             }
             $variable = $entry['roles']['state'];
             $series = $this->backend->stateSeries($variable, $from, $to);
+            // Steht der Betriebsstatus selbst im Schaltzustand (B121), gelten die Texte seiner Einträge, nicht an/aus
+            $byOperation = $series !== null && $this->statusAsState($entry);
             // Fenster mit Kontakt und Antrieb: Ist der Kontakt nicht archiviert, zählt die Position (Heizungsanalyse
             // 15.11.2026: „für Zeitleisten die archivierte Variable verwenden“).
             $byPosition = $series === null && $entry['Type'] === 'window' && isset($entry['roles']['level']);
@@ -3543,7 +3545,7 @@ final class DeviceIndex
         // Ein Hausgerät mit laufendem Programm schaltet „off“ nur mit Namen oder von der Karte aus: Die Steckdose aus wäre
         // ein Stromausfall mitten in der Wäsche, und „Keller aus“ meint das Licht (B117, Burkhard 25.11.2026).
         $runningOnly = $command === 'off' && $name === '' && $this->onlyKey === null
-            ? array_filter($understand, fn (array $e): bool => $this->programRunning($e) === true)
+            ? array_filter($understand, fn (array $e): bool => $this->programRunning($e) === true && !$this->statusAsState($e))
             : [];
         $understand = array_diff_key($understand, $runningOnly);
         $skipped = count($selection['entries']) - count($understand) - count($specialOnly) - count($switchOnly) - count($runningOnly) + ($selection['windowsWithoutDrive'] ?? 0);
@@ -5750,8 +5752,12 @@ final class DeviceIndex
         $state = $this->mainStateOf($entry);
         // Hausgerät mit Betriebsstatus (B117): Bei eingeschalteter Steckdose steht er hinter „on“, solange ein Programm
         // läuft auch die Restlaufzeit. Aktiv heißt dann „ein Programm läuft“, sonst zählte jede Steckdose, die immer an
-        // ist. Bei ausgeschalteter Steckdose ist der Status alt.
-        if ($entry['Type'] === 'appliance' && isset($entry['roles']['operation']) && $state['active'] === true) {
+        // ist. Bei ausgeschalteter Steckdose ist der Status alt. Steht der Status im Schaltzustand (B121), ist er allein
+        // der Zustand.
+        if ($this->statusAsState($entry)) {
+            $running = $this->programRunning($entry);
+            $state = ['text' => $this->operationText($entry, $running) ?? $state['text'], 'active' => $running];
+        } elseif ($entry['Type'] === 'appliance' && isset($entry['roles']['operation']) && $state['active'] === true) {
             $running = $this->programRunning($entry);
             $operation = $this->operationText($entry, $running);
             if ($operation !== null) {
@@ -5804,12 +5810,28 @@ final class DeviceIndex
     }
 
     /**
+     * Steht im Schaltzustand eines Hausgeräts ein Text, ist das sein Betriebsstatus (B121, Kochfeld und Backofen ohne
+     * Steckdose am nuc): Einen Schalter gibt es dann nicht, und „aktiv“ heißt „ein Programm läuft“.
+     */
+    private function statusAsState(array $entry): bool
+    {
+        return $entry['Type'] === 'appliance' && isset($entry['roles']['state']) && is_string($this->backend->read($entry['roles']['state'])['value'] ?? null);
+    }
+
+    /** Variable des Betriebsstatus: das eigene Feld, sonst der Schaltzustand, wenn er ein Text ist. null = keine. */
+    private function operationVariable(array $entry): ?int
+    {
+        return $entry['roles']['operation'] ?? ($this->statusAsState($entry) ? $entry['roles']['state'] : null);
+    }
+
+    /**
      * Betriebsstatus eines Hausgeräts als Text, bei laufendem Programm ($running) mit der Restlaufzeit („Läuft, 2:50:00
      * left“); die Spülmaschine meldete auf „Bereit“ noch 2:30:00. null = kein Betriebsstatus oder kein Text.
      */
     private function operationText(array $entry, ?bool $running): ?string
     {
-        $operation = isset($entry['roles']['operation']) ? $this->backend->read($entry['roles']['operation']) : null;
+        $variable = $this->operationVariable($entry);
+        $operation = $variable === null ? null : $this->backend->read($variable);
         if ($operation === null || $operation['formatted'] === '') {
             return null;
         }
@@ -5822,19 +5844,20 @@ final class DeviceIndex
     }
 
     /**
-     * Läuft an einem Hausgerät ein Programm (B117)? Nur mit Betriebsstatus und eingeschalteter Steckdose. Ein
-     * Wahrheitswert gilt direkt, ein Text nach OPERATION_RUNNING und OPERATION_IDLE. null = unbekannt (kein
+     * Läuft an einem Hausgerät ein Programm (B117)? Nur mit Betriebsstatus und, falls es eine Steckdose gibt,
+     * eingeschalteter Steckdose. Ein Wahrheitswert gilt direkt, ein Text nach OPERATION_RUNNING und OPERATION_IDLE. null = unbekannt (kein
      * Betriebsstatus, Steckdose aus oder ein Wert, den das Modul nicht kennt); dann gilt der Schutz bei „off“ nicht.
      */
     private function programRunning(array $entry): ?bool
     {
-        if ($entry['Type'] !== 'appliance' || !isset($entry['roles']['operation'])) {
+        $variable = $entry['Type'] === 'appliance' ? $this->operationVariable($entry) : null;
+        if ($variable === null) {
             return null;
         }
-        if (isset($entry['roles']['state']) && self::activeValue($entry, $this->backend->read($entry['roles']['state'])['value'] ?? null) !== true) {
+        if (isset($entry['roles']['state']) && !$this->statusAsState($entry) && self::activeValue($entry, $this->backend->read($entry['roles']['state'])['value'] ?? null) !== true) {
             return null;
         }
-        $value = $this->backend->read($entry['roles']['operation'])['value'] ?? null;
+        $value = $this->backend->read($variable)['value'] ?? null;
         if (is_bool($value)) {
             return $value;
         }
