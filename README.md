@@ -62,6 +62,7 @@ geht und was bei einem Update zu tun ist, steht in [Einrichten und aktualisieren
    |---|---|
    | Claude Code | `claude mcp add --transport http symcon-homeagent http://<Adresse>:3777/hook/homeagent/<InstanzID> --header "Authorization: Bearer <Token>"` |
    | Claude-App, auch auf dem Handy | Mit aktivem Symcon Connect den Connector so anlegen, wie es unter [Anmeldung per OAuth](#anmeldung-per-oauth) steht. Ohne Anmeldung geht es auch mit dem Haken **Token auch in der Adresse**: dann als Adresse `https://<Connect-Adresse>/hook/homeagent/<InstanzID>/<Token>` und als Anmeldung „Keine Anmeldung“. Die App erreicht die Anlage aus dem Internet, die Connect-Adresse steht in der Instanz Connect Control. |
+   | ChatGPT, auch auf dem Handy | Mit aktivem Symcon Connect wie unter [ChatGPT verbinden](#chatgpt-verbinden) beschrieben. |
    | Home Assistant | Beim Zugang den Haken **Token auch in der Adresse** setzen. Die Integration **Model Context Protocol** mit der Adresse hinzufügen, die **Adresse anzeigen** für diesen Zugang liefert (`http://<Adresse>:3777/hook/homeagent/<InstanzID>/<Token>`), und beim Gesprächsagenten unter „Home Assistant steuern“ auswählen. In der Sprach-Pipeline „Befehle lokal bevorzugen“ ausschalten, sonst schaltet Home Assistant Sätze, die es selbst versteht, über seine eigenen Geräte. |
    | andere Clients | MCP über einfache HTTP-Anfragen mit `Authorization: Bearer <Token>`; kann der Client keinen Header schicken, das Token in der Adresse. |
 
@@ -175,6 +176,34 @@ Tools“, dort lässt es sich auf „Immer erlauben“ stellen. Über diesen Con
 Kartenwerkzeuge; claude.ai merkt sich die Werkzeugliste je Konto, sonst fehlten sie danach im Chat. Ob die App nach
 einem Update des Moduls die neuen Werkzeuge
 kennt, zeigt die Spalte **Werkzeugliste** der [Zugänge](#zugänge).
+
+### ChatGPT verbinden
+
+ChatGPT meldet sich auf demselben Weg an, auch dafür muss Symcon Connect aktiv sein. Erprobt ist es mit Plus und Pro.
+
+1. Einen eigenen Zugang anlegen, etwa „ChatGPT“, und **Übernehmen** drücken.
+2. Im Browser [chatgpt.com/plugins](https://chatgpt.com/plugins) öffnen und „Hinzufügen“ → „Benutzerdefinierten
+   MCP-Server hinzufügen“ wählen. Der Name ist frei, etwa „Symcon Home Agent“. Als Verbindung „Server-URL“ wählen und die
+   Adresse eintragen, die im Formular unter **Claude-App verbinden** steht; sie gilt auch für ChatGPT. Als
+   Authentifizierung „OAuth“ wählen.
+3. Unter „Erweiterte OAuth-Einstellungen“ diese Werte einstellen und alles andere lassen, wie es ist:
+
+   | Einstellung | Wert |
+   |---|---|
+   | Registrierungsmethode | Metadatendokument für die Client-Kennung (CIMD) |
+   | Standard-Scopes | `mcp` |
+   | Basis-Scopes, Registrierungs-URL (DCR) | leer |
+   | OIDC aktiviert | ja |
+   | Unterstützte OIDC-Scopes | `mcp` und `offline_access` |
+
+4. Den Risikohinweis bestätigen und auf „Als Plugin erstellen“ klicken.
+5. Im Formular den Zugang „ChatGPT“ wählen, auf **Kopplungscode erzeugen** klicken, den Code auf der Anmeldeseite
+   eingeben und auf **Erlauben** klicken.
+
+Die ChatGPT-App auf dem Handy kennt das Plugin, sobald sie mit demselben Konto angemeldet ist. Der Sprachdialog der
+iPhone-App ist mit Pro erprobt. Greift ChatGPT nicht von selbst zum Plugin, hilft eine Anweisung unter „Anpassen“ →
+„Verhalten“ → „ChatGPT“ → „Wie ChatGPT antwortet“, etwa: „Nutze bei Fragen zu meinem Smart Home, zu Raumklima, Geräten und
+Energieverbrauch das Plugin Symcon Home Agent.“
 
 ## Räume und Etagen
 

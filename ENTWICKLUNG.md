@@ -125,9 +125,12 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   Servers und nimmt das Einzelfeld nur, wenn es darin liegt. `clientFromDocument` nimmt ein Dokument deshalb auch an,
   wenn `none` in seiner Liste steht (1.6 build 322, Fixture `oauth_chatgpt_cimd_2026-12-09.json`, das Dokument
   unverändert). Verworfen: `private_key_jwt` selbst prüfen (zweiter Abruf für `jwks_uri`, RS256, Schutz gegen
-  Wiederholung); neben PKCE, fester Rücksprungadresse und Kopplungscode ist es für die Kopplung nicht nötig. Nicht
-  belegt ist der Tausch des Codes mit ChatGPT: Der Token-Endpunkt verlangt `client_id` im Körper, eine mitgeschickte
-  Client Assertion bliebe ungeprüft.
+  Wiederholung); neben PKCE, fester Rücksprungadresse und Kopplungscode ist es für die Kopplung nicht nötig. Der
+  Tausch des Codes klappt: Zwei Anwender haben ChatGPT gekoppelt (t/144611 #92 und #96, Plus und Pro, 12/2026); eine
+  mitgeschickte Client Assertion bliebe ungeprüft. Die Schritte in der README stammen aus #98. Auch mit
+  `mcp` als einzigem Standard-Scope hält die Kopplung über die Stunde des Zugriffstokens hinaus: gekoppelt um 14:05,
+  erfolgreiche Abfrage um 16:23 (#100). ChatGPT übernimmt `offline_access` aus den ermittelten OIDC-Scopes; die
+  OpenAI-Doku sagt dazu nichts (gelesen 20.12.2026).
 
 
 ## Werkzeuge

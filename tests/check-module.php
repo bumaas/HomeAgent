@@ -4647,6 +4647,16 @@ foreach ([
         pruefe(!str_contains($kartenText, $darfNicht), $kartenDatei . ' enthält nicht mehr: ' . $darfNicht);
     }
 }
+// Einrichtung in ChatGPT, Schritte eines Anwenders (Forum t/144611 #98, 20.12.2026); die Scopes müssen die des Moduls sein.
+foreach ([
+    'README.md'    => ['### ChatGPT verbinden', '(#chatgpt-verbinden)', 'https://chatgpt.com/plugins', 'Benutzerdefinierten MCP-Server hinzufügen', 'Metadatendokument für die Client-Kennung (CIMD)', '`mcp` und `offline_access`', 'Der Sprachdialog der iPhone-App ist mit Pro erprobt'],
+    'README.en.md' => ['### Connecting ChatGPT', '(#connecting-chatgpt)', 'https://chatgpt.com/plugins', 'Add custom MCP server', 'Client ID Metadata Document (CIMD)', '`mcp` and `offline_access`', 'The voice dialogue of the iPhone app has been tried with Pro'],
+] as $gptDatei => $gptMuster) {
+    $gptText = (string)preg_replace('/\s+/', ' ', (string)file_get_contents(dirname(__DIR__) . '/' . $gptDatei));
+    foreach ($gptMuster as $muss) {
+        pruefe(str_contains($gptText, $muss), $gptDatei . ' nennt ' . $muss);
+    }
+}
 $vorschauWerkzeuge = static fn (): array => array_column(json_decode((string)json_encode(\Closure::bind(fn () => $this->tools(null, false), $m, HomeAgent::class)()), true), null, 'name');
 $vorschauSchema = static fn (): array => $vorschauWerkzeuge()['get_state']['inputSchema']['properties'];
 // Im roten Lauf gibt es die Property noch nicht; der Kernel-Stub wirft dann eine Exception
