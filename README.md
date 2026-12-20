@@ -12,7 +12,7 @@ die Geräte, die Sie freigeben.
 > Helligkeit, Farbe, Farbtemperatur, Position, Sollwerte, Betriebsart und Lüfterstufe, hält Rollläden an, startet
 > Szenen und bedient Mediaplayer. Verbrauch und Leistung kennt er auch hinter Zählern und Unterzählern, fürs Haus
 > dazu die Kosten und bei einem dynamischen Tarif die kommenden Strompreise, bei Wärmepumpen Wärme und Arbeitszahl. Verläufe von Messwerten und Leistungen und Zeitleisten von Zuständen gibt
-> es als Text und in der Claude-App als Diagramm. Von Kameras holt er das gespeicherte Standbild und sagt, von wann es ist. Die Geräteliste lässt sich aus einer Alexa-Instanz vorschlagen.
+> es als Text und in der Claude-App und ChatGPT als Diagramm. Von Kameras holt er das gespeicherte Standbild und sagt, von wann es ist. Die Geräteliste lässt sich aus einer Alexa-Instanz vorschlagen.
 
 ## Wann brauche ich das?
 
@@ -27,7 +27,7 @@ die Geräte, die Sie freigeben.
 
 - **Symcon ab Version 9.0.** Das Modul ist selbst ein MCP-Server und braucht sonst nichts.
 - **Einen Assistenten, der MCP spricht.** Mikrofon, Spracherkennung und Sprachmodell bringt der
-  Assistent mit. Erprobt sind Claude Code, Home Assistant und die Claude-App, Claude Desktop (über `mcp-remote`) und
+  Assistent mit. Erprobt sind Claude Code, Home Assistant, die Claude-App und ChatGPT, Claude Desktop (über `mcp-remote`) und
   Open WebUI bieten MCP nach ihrer Dokumentation ebenfalls. Wie sie sich verbinden, steht in Schritt 7 der
   [ersten Schritte](#erste-schritte), welche Clients nicht gehen, unter [Grenzen](#grenzen).
 
@@ -159,7 +159,8 @@ aktiv sein, denn die App erreicht die Anlage aus dem Internet.
    und auf **Erlauben** klicken.
 
 Der Assistent bekommt die Rechte und den Standardraum dieses Zugangs. Die Seite nennt ihn mit der
-Adresse, von der er stammt. Steht dort etwas anderes als claude.ai, klicken Sie auf **Ablehnen**.
+Adresse, von der er stammt. Steht dort eine andere Adresse als die Ihres Assistenten
+(claude.ai bei der Claude-App, chatgpt.com bei ChatGPT), klicken Sie auf **Ablehnen**.
 
 Die gekoppelten Assistenten stehen in der Liste darunter. **widerrufen** in seiner Zeile trennt
 einen sofort. Bekommt ein Zugang ein neues Token, sind alle Assistenten getrennt, die über ihn gekoppelt
@@ -518,8 +519,8 @@ Ist der [Strompreis](#strompreis) eingetragen, nennt der Hausverbrauch auch die 
 > Kosten 38.21 € für 122.7 kWh Netzbezug (im Mittel 31.1 ct/kWh bezahlt, Durchschnittspreis 35.4 ct/kWh).
 > Einspeisung 60.47 €. Ohne PV und Batterie wären es 259.20 € gewesen.
 
-Kosten gibt es nur fürs ganze Haus. In der Claude-App gehen sie auch als Diagramm, etwa als Summenkurve mit
-Hochrechnung bis zum Jahresende (siehe [Diagramme](#diagramme-gerätekarten-und-vorlagen-in-der-claude-app)).
+Kosten gibt es nur fürs ganze Haus. In der Claude-App und ChatGPT gehen sie auch als Diagramm, etwa als Summenkurve mit
+Hochrechnung bis zum Jahresende (siehe [Diagramme](#diagramme-gerätekarten-und-vorlagen)).
 
 ### „Wann ist der Strom am günstigsten?“
 
@@ -737,11 +738,11 @@ echo HAGT_SwitchDevices($InstanzID, 'Wohnzimmer', 'light', '', false);
 echo HAGT_SetLevel($InstanzID, '', '', 'Deckenpanel', 30);
 ```
 
-### Diagramme, Gerätekarten und Vorlagen in der Claude-App
+### Diagramme, Gerätekarten und Vorlagen
 
-In der Claude-App zeichnet das Modul auf Wunsch Diagramme direkt in den Chat. Die Werte gehen nur an das Diagramm, das
-Sprachmodell bekommt Kennzahlen wie Minimum und Maximum. Über jedem Diagramm steht der Zeitraum, etwa „Montag,
-12. Oktober 2026“ oder „September 2026“. Andere Assistenten sehen das Werkzeug dafür nicht.
+In der Claude-App und in ChatGPT zeichnet das Modul auf Wunsch Diagramme direkt in den Chat. Die Werte gehen nur an das
+Diagramm, das Sprachmodell bekommt Kennzahlen wie Minimum und Maximum. Über jedem Diagramm steht der Zeitraum, etwa „Montag,
+12. Oktober 2026“ oder „September 2026“. Assistenten, die keine MCP Apps anzeigen, antworten mit Text.
 
 | Diagramm | Beispiel | Was man sieht |
 |---|---|---|
@@ -761,7 +762,7 @@ die Einspeisevergütung als grüne Linie und nennt den Saldo. Hat ein Raum neben
 Diagramm zunächst die Messwerte; nach dem Verbrauch muss man dann ausdrücklich fragen. Ein Zähler, der nur einmal am
 Tag weiterzählt, steht im Stundendiagramm mit dem ganzen Tag in einer Stunde.
 
-Mit „Zeig mir die Lichter im Wohnzimmer“ zeigt die Claude-App die Geräte als Karten, nach Art gruppiert. Jede Karte
+Mit „Zeig mir die Lichter im Wohnzimmer“ zeigen die Claude-App und ChatGPT die Geräte als Karten, nach Art gruppiert. Jede Karte
 nennt den Zustand und groß den wichtigsten Wert, was an ist, ist farbig. Je nach Gerät gibt es einen Schalter, einen
 Balken für Helligkeit oder Öffnung, Knöpfe für Auf, Stopp und Zu, den Sollwert mit Plus und Minus (bei Thermostaten mit Sonder-Sollwerten dazu Knöpfe „Off“ und „On“), Wiedergabe und
 Lautstärke, Betriebsart und Lüfterstufe, beim Licht Farbtemperatur und Farbtupfer. Ein Tippen schaltet sofort, ohne

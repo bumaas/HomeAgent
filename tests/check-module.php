@@ -4627,6 +4627,26 @@ foreach ([
     pruefe(str_contains($erprobtText, $erprobtNeu), $erprobtDatei . ' nennt ' . $erprobtNeu);
     pruefe(!str_contains($erprobtText, $erprobtAlt), $erprobtDatei . ' enthält nicht mehr: ' . $erprobtAlt);
 }
+// ChatGPT zeigt Karten und Diagramme samt Bedienung (Forum t/144611 #94, 11.12.2026), und seine Anmeldeseite nennt
+// chatgpt.com; „etwas anderes als claude.ai“ hieße dort fälschlich ablehnen.
+foreach ([
+    'README.md' => [
+        ['(claude.ai bei der Claude-App, chatgpt.com bei ChatGPT), klicken Sie auf **Ablehnen**', 'In der Claude-App und in ChatGPT zeichnet das Modul', 'zeigen die Claude-App und ChatGPT die Geräte als Karten', '(#diagramme-gerätekarten-und-vorlagen)', 'Erprobt sind Claude Code, Home Assistant, die Claude-App und ChatGPT'],
+        ['etwas anderes als claude.ai', 'Andere Assistenten sehen das Werkzeug dafür nicht', 'Vorlagen in der Claude-App'],
+    ],
+    'README.en.md' => [
+        ['(claude.ai for the Claude app, chatgpt.com for ChatGPT), click **Deny**', 'In the Claude app and in ChatGPT the module draws', 'the Claude app and ChatGPT show the devices as cards', '(#charts-device-cards-and-templates)', 'Claude Code, Home Assistant, the Claude app and ChatGPT have been tried'],
+        ['anything other than claude.ai', 'Other assistants do not see the tool for it', 'templates in the Claude app'],
+    ],
+] as $kartenDatei => [$kartenNeu, $kartenAlt]) {
+    $kartenText = (string)preg_replace('/\s+/', ' ', (string)file_get_contents(dirname(__DIR__) . '/' . $kartenDatei));
+    foreach ($kartenNeu as $muss) {
+        pruefe(str_contains($kartenText, $muss), $kartenDatei . ' nennt ' . $muss);
+    }
+    foreach ($kartenAlt as $darfNicht) {
+        pruefe(!str_contains($kartenText, $darfNicht), $kartenDatei . ' enthält nicht mehr: ' . $darfNicht);
+    }
+}
 $vorschauWerkzeuge = static fn (): array => array_column(json_decode((string)json_encode(\Closure::bind(fn () => $this->tools(null, false), $m, HomeAgent::class)()), true), null, 'name');
 $vorschauSchema = static fn (): array => $vorschauWerkzeuge()['get_state']['inputSchema']['properties'];
 // Im roten Lauf gibt es die Property noch nicht; der Kernel-Stub wirft dann eine Exception

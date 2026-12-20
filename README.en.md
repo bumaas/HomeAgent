@@ -11,7 +11,7 @@ unambiguous answer. It only sees and switches the devices you release.
 > brightness, colour, colour temperature, position, setpoints, operating mode and fan speed, stops blinds, starts
 > scenes and operates media players. It knows consumption and power also behind meters and sub-meters, for the house
 > also the costs and with a dynamic tariff the coming electricity prices, for heat pumps heat and performance factor. Histories of measured values and power and timelines of states come as text
-> and, in the Claude app, as charts. From cameras it fetches the stored still image and says when it was taken. The device list can be proposed from an Alexa instance.
+> and, in the Claude app and ChatGPT, as charts. From cameras it fetches the stored still image and says when it was taken. The device list can be proposed from an Alexa instance.
 
 ## When do I need this?
 
@@ -26,7 +26,7 @@ unambiguous answer. It only sees and switches the devices you release.
 
 - **Symcon version 9.0 or later.** The module is an MCP server of its own and needs nothing else.
 - **An assistant that speaks MCP.** Microphone, speech recognition and language model come with the
-  assistant. Claude Code, Home Assistant and the Claude app have been tried, Claude Desktop (through `mcp-remote`) and
+  assistant. Claude Code, Home Assistant, the Claude app and ChatGPT have been tried, Claude Desktop (through `mcp-remote`) and
   Open WebUI offer MCP as well according to their documentation. How they connect is step 7 of
   [Getting started](#getting-started), clients that cannot connect are listed under [Limits](#limits).
 
@@ -152,7 +152,8 @@ active, because the app reaches your system from the internet.
 4. Click "Connect" in the app. A page of your system opens. Enter the code there and click **Allow**.
 
 The assistant gets the rights and the default room of this access. The page names it together with the
-address it comes from. If it shows anything other than claude.ai, click **Deny**.
+address it comes from. If it shows an address other than that of your assistant (claude.ai for the
+Claude app, chatgpt.com for ChatGPT), click **Deny**.
 
 The paired assistants are listed below. **revoke** in its row disconnects one at once. If an
 access gets a new token, all assistants paired through it are disconnected. A pairing that has not been
@@ -508,8 +509,8 @@ With the [electricity price](#electricity-price) entered, the house consumption 
 > Costs 38.21 € for 122.7 kWh grid import (paid on average 31.1 ct/kWh, average price 35.4 ct/kWh). Feed-in 60.47 €.
 > Without solar and battery it would have been 259.20 €.
 
-Costs exist only for the whole house. In the Claude app they also come as a chart, for example as a cumulative chart
-projected to the end of the year (see [charts](#charts-device-cards-and-templates-in-the-claude-app)).
+Costs exist only for the whole house. In the Claude app and ChatGPT they also come as a chart, for example as a cumulative chart
+projected to the end of the year (see [charts](#charts-device-cards-and-templates)).
 
 ### "When is electricity cheapest?"
 
@@ -722,11 +723,11 @@ echo HAGT_SwitchDevices($InstanceID, 'Wohnzimmer', 'light', '', false);
 echo HAGT_SetLevel($InstanceID, '', '', 'Deckenpanel', 30);
 ```
 
-### Charts, device cards and templates in the Claude app
+### Charts, device cards and templates
 
-In the Claude app the module draws charts right in the chat on request. The values only go to the chart, the language
+In the Claude app and in ChatGPT the module draws charts right in the chat on request. The values only go to the chart, the language
 model gets key figures such as minimum and maximum. Each chart shows its period above it, for example "Monday,
-12 October 2026" or "September 2026". Other assistants do not see the tool for it.
+12 October 2026" or "September 2026". Assistants that do not display MCP Apps answer with text.
 
 | Chart | Example | What you see |
 |---|---|---|
@@ -746,7 +747,7 @@ chart then shows the feed-in revenue as a green line and names the balance. If a
 meters, the chart shows the measured values first; ask for the consumption explicitly then. A meter that only counts
 once a day shows the whole day in one hour of an hourly chart.
 
-With "Show me the lights in the living room" the Claude app shows the devices as cards, grouped by kind. Each card
+With "Show me the lights in the living room" the Claude app and ChatGPT show the devices as cards, grouped by kind. Each card
 shows the state and, in large print, the main value; what is on is coloured. Depending on the device there is a
 switch, a bar for brightness or opening, buttons for open, stop and close, the setpoint with plus and minus (for thermostats with special setpoints also buttons "Off" and "On"), playback
 and volume, operating mode and fan speed, and for lights colour temperature and colour swatches. A tap switches at

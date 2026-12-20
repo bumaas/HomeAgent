@@ -989,6 +989,10 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   einzeln über `get_state`, ohne Diagramm. Verworfen: die Zähler der Bilanz als Geräte (Typ `meter`): Ausnahmen in allen
   Gerätesummen, Unterzähler doppelt, Zähler ohne Freigabe sichtbar (Burkhard: „riskant“). Test `check-teil.php`.
   Bei Kosten liefert `cumulativeOf` die aufaddierte Vergütung als `revenue` und den Saldo im Text (Burkhard 13.10.2026).
+- **Karten und Diagramme in ChatGPT** (Forum t/144611 #94, 11.12.2026): Ein Anwender hat `show_devices` und `show_chart`
+  in ChatGPT unter 9.1 mit Screenshots belegt, samt Bedienung über `control_device`. Die README nannte bis build 325 nur
+  die Claude-App und riet auf der Anmeldeseite zum Ablehnen, sobald etwas anderes als claude.ai dasteht; bei ChatGPT
+  steht dort chatgpt.com. Nicht erprobt sind dort die Ansicht des Kamerabilds und die Vorlagen.
 - **Gerätekarten als MCP App** (B63, Burkhard 12.10.2026): `show_devices` (für das Modell, Filter wie `get_state` ohne
   Zeitraum, `DeviceIndex::cards`) liefert die Zeilen von `get_state` und je Gerät eine Karte (`cardOf`: Zustandstext,
   `controls` aus `abilitiesOf`: `switch`, `percent`, `cover` mit `stop`, `setpoint` mit Bereich, `playback`), höchstens
