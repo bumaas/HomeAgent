@@ -502,7 +502,7 @@ Zu einigen Typen gibt es mehr zu sagen:
   und schaltet die Steckdose. Über einen Zeitraum kommt die Zeitleiste aus dem Betriebsstatus, wenn er archiviert ist.
   Ein Gerät ohne Steckdose tragen Sie mit Leistung und Betriebsstatus ein, die Zeile lautet dann „Läuft, noch 2:50:00
   (4.7 W)“. Ohne Leistung (Backofen, Kochfeld) kommt der Betriebsstatus in das Feld **Schaltzustand**, er muss dafür
-  eine Textvariable sein.
+  eine Textvariable sein. Schalten lässt sich das Gerät dann nicht, auch ohne den Haken **Nur abfragen**.
 
 ### „Wie viel Strom haben wir letzten Monat verbraucht?“
 

@@ -3545,7 +3545,7 @@ final class DeviceIndex
         // Ein Hausgerät mit laufendem Programm schaltet „off“ nur mit Namen oder von der Karte aus: Die Steckdose aus wäre
         // ein Stromausfall mitten in der Wäsche, und „Keller aus“ meint das Licht (B117, Burkhard 25.11.2026).
         $runningOnly = $command === 'off' && $name === '' && $this->onlyKey === null
-            ? array_filter($understand, fn (array $e): bool => $this->programRunning($e) === true && !$this->statusAsState($e))
+            ? array_filter($understand, fn (array $e): bool => $this->programRunning($e) === true)
             : [];
         $understand = array_diff_key($understand, $runningOnly);
         $skipped = count($selection['entries']) - count($understand) - count($specialOnly) - count($switchOnly) - count($runningOnly) + ($selection['windowsWithoutDrive'] ?? 0);
@@ -4988,13 +4988,14 @@ final class DeviceIndex
     /**
      * Lässt sich das Gerät schalten oder stellen? Ein Fenster nur, wenn es einen Antrieb hat, ein
      * Gerät (appliance) nur mit Schaltzustand; eine Wärmepumpe nur mit Leistung lässt sich abfragen.
+     * Ein Text als Schaltzustand (Betriebsstatus eines Kochfelds) lässt sich nur lesen.
      */
     private function isControllable(array $entry): bool
     {
         if ($entry['ReadOnly']) {
             return false;
         }
-        if ($entry['Type'] === 'appliance' && !isset($entry['roles']['state'])) {
+        if ($entry['Type'] === 'appliance' && (!isset($entry['roles']['state']) || $this->textState($entry))) {
             return false;
         }
         if ($entry['Type'] === 'thermostat' && !isset($entry['roles']['setpoint'])) {
@@ -5809,13 +5810,20 @@ final class DeviceIndex
         return null;
     }
 
+    /** Steht im Schaltzustand eines Hausgeräts ein Text? Dann gibt es keinen Schalter. */
+    private function textState(array $entry): bool
+    {
+        return $entry['Type'] === 'appliance' && isset($entry['roles']['state']) && is_string($this->backend->read($entry['roles']['state'])['value'] ?? null);
+    }
+
     /**
-     * Steht im Schaltzustand eines Hausgeräts ein Text, ist das sein Betriebsstatus (B121, Kochfeld und Backofen ohne
-     * Steckdose am nuc): Einen Schalter gibt es dann nicht, und „aktiv“ heißt „ein Programm läuft“.
+     * Ein Text im Schaltzustand eines Hausgeräts ist sein Betriebsstatus (B121, Kochfeld und Backofen ohne Steckdose am
+     * nuc), und „aktiv“ heißt „ein Programm läuft“. Nicht, wenn der Betriebsstatus aus einer anderen Variable kommt: Ein
+     * Gerät mit Zustand „Off“ und altem „Run“ meldete sonst „Läuft“ (Code-Review 21.12.2026, Befund 1).
      */
     private function statusAsState(array $entry): bool
     {
-        return $entry['Type'] === 'appliance' && isset($entry['roles']['state']) && is_string($this->backend->read($entry['roles']['state'])['value'] ?? null);
+        return ($entry['roles']['operation'] ?? $entry['roles']['state'] ?? 0) === ($entry['roles']['state'] ?? 0) && $this->textState($entry);
     }
 
     /** Variable des Betriebsstatus: das eigene Feld, sonst der Schaltzustand, wenn er ein Text ist. null = keine. */
@@ -8081,7 +8089,8 @@ final class DeviceIndex
         if ($entry['Type'] === 'camera') {
             $this->cameraNamed = true;
         }
-        $abilities = $readOnly ? [] : self::abilitiesOf($entry);
+        // Ein Schalter an einem Text wirkte nie (Kochfeld ohne „Nur abfragen“, Code-Review 21.12.2026, Befund 2)
+        $abilities = $readOnly || $this->textState($entry) ? [] : self::abilitiesOf($entry);
         $controls = [];
         // Ein Thermostat mit „On“ als Sonder-Sollwert bekommt keinen Schalter: Ein Antippen öffnete das Ventil dauerhaft.
         // Ein Klimagerät mit eigener Ein-Aus-Variable hat ihn (B116).

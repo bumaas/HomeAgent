@@ -563,8 +563,12 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   Betriebsstatus. Verworfen: `operation` allein als Pflichtfähigkeit. Das hätte jede Anlage zum Umtragen gezwungen.
   - Entscheidend ist der Wert (ein Text), nicht, ob die Variable Einträge hat. Ein unbekannter Text zählt weiter nicht
     als an oder aus.
-  - Steht der Status in beiden Feldern, zählt er einmal. Der Schutz „off nur mit Namen“ gilt hier nicht: Es gibt keinen
-    Schalter, die Absage heißt weiter „cannot be switched“.
+  - Steht der Status in beiden Feldern, zählt er einmal. Kommt der Betriebsstatus aus einer anderen Variable, bleibt der
+    Text der Zustand: Bis build 327 verdrängte ihn der Betriebsstatus, und „Off“ mit einem alten „Run“ daneben hieß „Läuft“
+    und zählte als aktiv (Code-Review 21.12.2026, angenommene Konfiguration, in der Beta davor richtig).
+  - Das Gerät lässt sich nur abfragen, auch ohne den Haken (build 328): Bis dahin zeigte die Karte einen Schalter, der nie
+    wirkte, und „Küche aus“ meldete das Kochfeld als gescheitert („cannot be switched“). Jetzt lässt `isControllable` es
+    aus wie jedes Gerät mit „Nur abfragen“. Verworfen: nur den Haken in der README zu verlangen, den übersieht man.
   - Fixture `nuc_2026-12-12_betriebsstatus.json`. Beim Mitschnitt war das Kochfeld inaktiv; für „Läuft“ steht die Uhr des
     Tests auf einem Zeitpunkt, zu dem das Archiv „Run“ zeigt.
 - **Innentemperatur am Gerät** (13.11.2026, dritte Stufe): Der Fühler in Kühlschrank oder Kühltruhe gehört zum Gerät,

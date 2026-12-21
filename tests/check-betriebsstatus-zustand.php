@@ -104,10 +104,20 @@ $k = rufe('karten', ['name' => 'Kochfeld'], $werte)['structuredContent']['cards'
 pruefe(($k['active'] ?? null) === false && ($k['controls'] ?? null) === [], 'Karte inaktiv: nicht aktiv, ohne Schalter: ' . json_encode($k, JSON_UNESCAPED_UNICODE));
 
 /* --- ANGENOMMEN: Zeile ohne „Nur abfragen“, mit Restlaufzeit, mit beiden Feldern -------------------- */
-// Schalten lässt sich der Text nicht. Der Schutz „ein Programm läuft, nur mit Namen“ wäre hier eine falsche Auskunft.
+// Schalten lässt sich der Text nicht, auch ohne den Haken: wie „Nur abfragen“ (Code-Review 21.12.2026, Befund 2). Vorher
+// bekam die Karte einen Schalter, der nie wirkte, und „Küche aus“ meldete beide Geräte als gescheitert.
 $offen = array_map(static fn (array $g): array => ['ReadOnly' => false] + $g, $liste);
 $r = rufe('set', ['room' => 'Küche', 'command' => 'off'], $laeuft, $offen, null, LAEUFT_UM);
-pruefe($anlage->requests === [] && !str_contains($r['text'], 'only with its name') && str_contains($r['text'], 'cannot be switched'), '„Küche aus“ verweist nicht auf den Namen (schon vorher richtig): ' . $r['text']);
+pruefe($anlage->requests === [] && $r['text'] === 'Nothing was changed: the devices matching room=Küche can only be read.', '„Küche aus“ mit Kochfeld und Backofen allein: nur abfragen: ' . $r['text']);
+$r = rufe('set', ['name' => 'Kochfeld', 'command' => 'off'], $laeuft, $offen, null, LAEUFT_UM);
+pruefe($anlage->requests === [] && $r['text'] === 'Nothing was changed: the devices matching name=Kochfeld can only be read.', 'mit Namen ebenso: ' . $r['text']);
+$k = rufe('karten', ['name' => 'Kochfeld'], $laeuft, $offen, null, LAEUFT_UM)['structuredContent']['cards'][0] ?? [];
+pruefe(($k['active'] ?? null) === true && ($k['controls'] ?? null) === [], 'die Karte hat keinen Schalter: ' . json_encode($k, JSON_UNESCAPED_UNICODE));
+// Daneben ein Licht, das sich schalten lässt: „Küche aus“ schaltet nur dieses und nennt keinen Fehlschlag
+$mitLicht = $laeuft;
+$mitLicht[69991] = ['wert' => true, 'formatiert' => 'An', 'aktion' => true];
+$r = rufe('set', ['room' => 'Küche', 'command' => 'off'], $mitLicht, [...$offen, ['Room' => 'Küche', 'Name' => 'Deckenlicht', 'Aliases' => '', 'Type' => 'light', 'StateVariableID' => 69991]], null, LAEUFT_UM);
+pruefe($anlage->requests === [[69991, false]] && !$r['isError'] && str_starts_with($r['text'], '1 of 1 devices are now off (room=Küche).') && !str_contains($r['text'], 'Kochfeld') && !str_contains($r['text'], 'Backofen'), '„Küche aus“ schaltet nur das Licht: ' . $r['text']);
 $rest = $laeuft;
 $rest[69990] = ['wert' => 1200, 'formatiert' => '0:20:00', 'aktion' => false, 'einheit' => 'Sekunden'];
 $mitRest = [['RemainingVariableID' => 69990] + $liste[1]];
@@ -116,5 +126,18 @@ pruefe($hat(rufe('get', ['name' => 'Kochfeld'], $rest, $mitRest), 'Küche | Koch
 $beide = [['OperationVariableID' => KOCHFELD] + $liste[1]];
 $r = rufe('get', ['name' => 'Kochfeld', 'active_only' => true], $laeuft, $beide, null, LAEUFT_UM);
 pruefe($r['text'] === "1 of 1 checked devices active (name=Kochfeld).\nKüche | Kochfeld | appliance | Läuft", 'in beiden Feldern eingetragen: einmal „Läuft“, aktiv: ' . $r['text']);
+
+/* --- ANGENOMMEN: Text im Schaltzustand, daneben ein Betriebsstatus aus einer anderen Variable --------- */
+// Der Text ist dann der Zustand des Geräts, wie bis build 324: „Off“ mit einem alten „Run“ daneben meldete „Läuft“ und
+// zählte bei „Was ist an?“ (Code-Review 21.12.2026, Befund 1).
+$zwei = $laeuft;
+$zwei[69992] = ['wert' => 'Off', 'formatiert' => 'Off', 'aktion' => false];
+$zweiZeilen = [['StateVariableID' => 69992, 'OperationVariableID' => KOCHFELD] + $liste[1]];
+$r = rufe('get', ['name' => 'Kochfeld'], $zwei, $zweiZeilen, null, LAEUFT_UM);
+pruefe($hat($r, 'Küche | Kochfeld | appliance | Off'), 'der eigene Zustand bleibt stehen: ' . $r['text']);
+$r = rufe('get', ['name' => 'Kochfeld', 'active_only' => true], $zwei, $zweiZeilen, null, LAEUFT_UM);
+pruefe(!str_contains($r['text'], 'checked devices active') && !str_contains($r['text'], 'Läuft'), 'ein alter Betriebsstatus macht es nicht aktiv: ' . $r['text']);
+$k = rufe('karten', ['name' => 'Kochfeld'], $zwei, [['ReadOnly' => false] + $zweiZeilen[0]], null, LAEUFT_UM)['structuredContent']['cards'][0] ?? [];
+pruefe(array_key_exists('active', $k) && $k['active'] === null && $k['text'] === 'Off' && $k['controls'] === [], 'die Karte ebenso, ohne Schalter: ' . json_encode($k, JSON_UNESCAPED_UNICODE));
 
 ende('Betriebsstatus als Zustand');
