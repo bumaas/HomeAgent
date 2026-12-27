@@ -43,6 +43,15 @@ interface DeviceBackend
      */
     public function request(int $variableId, mixed $value): ?string;
 
+    /**
+     * Löst mehrere Aktionen nacheinander aus: Die nächste beginnt erst, wenn die vorige zurückgekehrt ist, und entfällt,
+     * wenn sie gescheitert ist. Mit request() liefe jede in einem eigenen Skript, die Reihenfolge wäre Zufall. Rückgabe
+     * und failure() wie bei request(), je Variable.
+     *
+     * @param list<array{0: int, 1: bool|int|float|string}> $steps Variable und Wert
+     */
+    public function requestInOrder(array $steps): ?string;
+
     /** Fehlertext der zuletzt ausgelösten Aktion dieser Variable, sobald sie gescheitert ist; sonst null. */
     public function failure(int $variableId): ?string;
 

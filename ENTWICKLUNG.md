@@ -246,6 +246,21 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   Anlass: Im Blindtest vom 11.10.2026 fuhren HA-Rollläden (Schieberegler 0 bis 100 %) falsch herum.
 - **Stopp:** über eine Stoppvariable (Wahrheitswert oder Eintrag „Stop“), sonst über das Modul des
   Geräts (`SymconDeviceBackend::STOP_MODULES`, Homematic und Velux KLF200).
+- **Lamellen (B122, 27.12.2026):** Wunsch eines Anwenders im Vorstellungsthema (Zeptrion Air, eigenes Modul mit Position
+  und Drehgrad als zwei Variablen). Kein eigener Typ, sondern die wahlweise Rolle `slats` am `blind`, wie `SlatsLevelID` in
+  BlindControl. Nur Prozent: Welche Stellung waagerecht ist, kennt das Modul nicht und fragt nicht danach (Burkhard: „bei
+  einem Rollladen kenne ich den halb geöffnet wert auch nicht“).
+  - Richtung: Mit der Darstellung „Rollladen“ ist außen 100 %, sonst der größte Wert (die angezeigte Zahl). Der Haken
+    `SlatsInvert` ist unabhängig von „Richtung umkehren“: Am Screenshot des Anwenders steht innen auf 100, der
+    Entwicklungszweig desselben Moduls legt es umgekehrt an.
+  - Reihenfolge: Laut Quelltext jenes Moduls dreht eine Fahrt die Lamelle auf 0 bzw. 100, und ein Lamellenbefehl während
+    der Fahrt wird gepuffert. Käme die Lamelle zuerst an, wäre sie nach der Fahrt weg. `request()` startet je Aktion ein
+    eigenes Skript, die Reihenfolge wäre Zufall; deshalb `requestInOrder` mit beiden Aktionen in einem Skript. Scheitert
+    die Fahrt, entfällt die Lamelle. Lässt sich die Lamelle nicht stellen, fährt auch der Rollladen nicht.
+  - Solange der Rollladen fährt, gilt die Lamelle als nicht bestätigt, auch wenn ihr Wert schon passt. Das zählt wie ein
+    fahrender Rollladen nicht als Problem (`underway`).
+  - Offen: An keinem Gerät erprobt. Bei Aktoren, die eine Lamelle während der Fahrt annehmen und die Fahrt dann abbrechen,
+    wäre ein Warten auf das Ende der Fahrt nötig.
 - **Fahrstatus:** `reportsMoving` liest einen Wahrheitswert, eine Zahl ungleich 0 oder einen Text außer leer, stop,
   stopped und idle als „fährt“. Anlass 09.12.2026: Der Assistent eines Anwenders fand beim Einrichtungsauftrag
   `MovingVariableID` nur als Feldname im Formular und wusste nicht, ob Homematic IP `ACTIVITY_STATE` passt; der

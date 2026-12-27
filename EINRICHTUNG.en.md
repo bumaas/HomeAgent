@@ -171,6 +171,8 @@ How to proceed:
    - If an air conditioner has a variable of its own for on/off next to the mode (Panasonic Comfort
      Cloud: "Betrieb", ident Operate), enter it at the thermostat as SwitchVariableID. Without it a
      switched-off device appears with its last mode.
+   - If a blind has slats with a variable of their own (rotation, slats, LEVEL_2), enter it at the blind as
+     SlatsVariableID instead of a row of its own. I confirm which end is 0 %.
    - For blinds also the moving state (MovingVariableID) where there is one. If with KNX the position
      instance has no feedback address, name that as an open question to me: its variable then only
      shows the value sent. If a device provides target and actual position separately (Homematic
@@ -248,8 +250,9 @@ How to proceed:
    you: if the self-test reports OK, saving is done and you name them in the summary; only an error
    makes you stop and ask me. Only I know whether
    a blind, a window or a door counts the right way round: show me for each blind the direction from
-   the self-test and its position according to Symcon, for each window and door its state according to
-   Symcon, and ask me whether that is right. Set Invert only where I say it is swapped.
+   the self-test and its position according to Symcon, for slats also which value is 0 % and which is
+   100 %, for each window and door its state according to Symcon, and ask me whether that is right. Set
+   Invert (SlatsInvert for slats) only where I say it is swapped.
 
 Rules:
 - Do not switch anything and do not trigger any action on devices. Only read and configure the

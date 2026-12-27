@@ -115,7 +115,7 @@ Backend. So laufen die Tests mit echten Mitschnitten.
 | Werkzeug | Zweck | Sichtbar |
 |---|---|---|
 | `get_state` | Zustand, Verbrauch, Leistung, Verlauf, Zeitleiste; Filter `room`, `floor`, `type`, `name`, `active_only`, `period`/`from`/`to`; mit Preisvorschau `type=price` und `hours` | immer |
-| `set_state` | schalten und stellen (`command`, `percent`, `temperature`, `humidity`, `mode`, `fan_speed`, `color_temperature`, `color`, `volume`, `volume_change`, `mute`) | ohne „Nur abfragen“ |
+| `set_state` | schalten und stellen (`command`, `percent`, `slats`, `temperature`, `humidity`, `mode`, `fan_speed`, `color_temperature`, `color`, `volume`, `volume_change`, `mute`) | ohne „Nur abfragen“ |
 | `run_scene` | freigegebenes Skript oder Ablaufplan starten (`IPS_RunScript`, Ablaufplan braucht eine Aktion); Szenennamen in der Beschreibung | mit Szenen |
 | `show_chart` | Diagramm als MCP App | Clients mit Apps, Clients von Anthropic und der Connector von claude.ai (`sharesToolList`) immer |
 | `show_devices` | Gerätekarten als MCP App | ebenso |
@@ -174,6 +174,9 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
 - **Richtung eines Rollladens:** Darstellung „Rollladen“, sonst Profil mit `.Reversed`, sonst Modul des Geräts
   (`OPEN_AT_MAX_MODULES`), sonst kleinster Wert offen; „Richtung umkehren“ dreht es. `percent` ist der Öffnungsgrad
   (0 zu, 100 offen). **Stopp** über Stoppvariable (Wahrheitswert oder Eintrag „Stop“), sonst `STOP_MODULES`.
+- **Lamellen** (`slats` am `blind`, B122): nur Prozent zwischen den Endlagen (`slatsTravel`, eigener Haken `SlatsInvert`), kein
+  „waagerecht“. Mit `percent`/`open`/`close` gehen Fahrt und Lamelle in dieser Folge in EINEM Skript hinaus
+  (`requestInOrder`), weil die Fahrt die Lamelle mitdreht. Test `check-lamellen.php`.
 - **Fahrstatus** (`reportsMoving`): false, 0 und die Texte stop, stopped, idle heißen „steht“, alles andere „fährt“. Eine
   Richtungsvariable wie HmIP `ACTIVITY_STATE` (3 im Stillstand) passt nicht, `PROCESS` schon; kein Sonderfall je
   Hersteller, die Regel steht im Hinweistext. Test `check-module.php`.

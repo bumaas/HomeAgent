@@ -607,6 +607,21 @@ class HomeAgent extends IPSModuleStrict
             }
             $number = fn (float $value): string => $this->localNumber($value, 2);
             $lines[] = sprintf($this->Translate('Blind %s: open at %s, closed at %s (%s)'), $label, $number($travel['open']), $number($travel['closed']), $source);
+            // Lamellen: dieselbe Auskunft über ihre Richtung, dazu fehlende Aktion oder fehlender Bereich (B122)
+            $slats = DeviceIndex::rolesOf($entry)['slats'] ?? 0;
+            if ($slats > 0 && IPS_VariableExists($slats)) {
+                $slatsInverted = (bool)($entry['SlatsInvert'] ?? false);
+                $slatsTravel = DeviceIndex::slatsTravel($backend->range($slats), $slatsInverted);
+                if ($slatsTravel === null) {
+                    $lines[] = sprintf($this->Translate('Note: blind %s: the slats variable has no known value range, the assistant cannot set it'), $label);
+                } else {
+                    $lines[] = sprintf($this->Translate('Blind %s: slats 0 %% at %s, 100 %% at %s'), $label, $number($slatsTravel['closed']), $number($slatsTravel['open']))
+                        . ($slatsInverted ? $this->Translate(', reversed by the checkbox') : '');
+                }
+                if (($entry['ReadOnly'] ?? false) !== true && !$backend->hasAction($slats)) {
+                    $lines[] = sprintf($this->Translate('Note: blind %s: the slats variable has no action, the assistant can read it but not set it'), $label);
+                }
+            }
             $moving = DeviceIndex::rolesOf($entry)['moving'] ?? 0;
             if ($moving > 0 && IPS_VariableExists($moving)) {
                 $lines[] = sprintf($this->Translate('Blind %s reports its movement through %s'), $label, IPS_GetName($moving));
@@ -1388,7 +1403,7 @@ class HomeAgent extends IPSModuleStrict
      * ein anderer Gerätetyp oder eine andere Variable gewählt wird. Die Felder folgen dem Typ, und
      * die Texte für die Spalten der Liste folgen den gewählten Variablen.
      */
-    public function UIDeviceChanged(string $Type, int $StateVariableID, int $LevelVariableID, int $MovingVariableID = 0, int $PowerVariableID = 0, int $EnergyVariableID = 0, int $StopVariableID = 0, int $SetpointVariableID = 0, int $ColorTempVariableID = 0, int $ColorVariableID = 0, int $PlaybackVariableID = 0, int $VolumeVariableID = 0, int $MuteVariableID = 0, int $TitleVariableID = 0, int $ArtistVariableID = 0, int $HumidityVariableID = 0, int $ModeVariableID = 0, int $FanVariableID = 0, int $HeatVariableID = 0, int $HeatPowerVariableID = 0, int $ValveVariableID = 0, int $Valve2VariableID = 0, int $Valve3VariableID = 0, int $ImageMediaID = 0, int $InsideVariableID = 0, int $SwitchVariableID = 0, int $OperationVariableID = 0, int $RemainingVariableID = 0): void
+    public function UIDeviceChanged(string $Type, int $StateVariableID, int $LevelVariableID, int $MovingVariableID = 0, int $PowerVariableID = 0, int $EnergyVariableID = 0, int $StopVariableID = 0, int $SetpointVariableID = 0, int $ColorTempVariableID = 0, int $ColorVariableID = 0, int $PlaybackVariableID = 0, int $VolumeVariableID = 0, int $MuteVariableID = 0, int $TitleVariableID = 0, int $ArtistVariableID = 0, int $HumidityVariableID = 0, int $ModeVariableID = 0, int $FanVariableID = 0, int $HeatVariableID = 0, int $HeatPowerVariableID = 0, int $ValveVariableID = 0, int $Valve2VariableID = 0, int $Valve3VariableID = 0, int $ImageMediaID = 0, int $InsideVariableID = 0, int $SwitchVariableID = 0, int $OperationVariableID = 0, int $RemainingVariableID = 0, int $SlatsVariableID = 0): void
     {
         $type = array_key_exists($Type, DeviceIndex::TYPES) ? $Type : array_key_first(DeviceIndex::TYPES);
         foreach ($this->deviceDialogFields($type) as $name => $field) {
@@ -1406,7 +1421,7 @@ class HomeAgent extends IPSModuleStrict
             'PlaybackVariableID' => $PlaybackVariableID, 'VolumeVariableID' => $VolumeVariableID, 'MuteVariableID' => $MuteVariableID, 'TitleVariableID' => $TitleVariableID, 'ArtistVariableID' => $ArtistVariableID, 'HumidityVariableID' => $HumidityVariableID, 'ModeVariableID' => $ModeVariableID, 'FanVariableID' => $FanVariableID,
             'HeatVariableID' => $HeatVariableID, 'HeatPowerVariableID' => $HeatPowerVariableID, 'ValveVariableID' => $ValveVariableID, 'Valve2VariableID' => $Valve2VariableID,
             'Valve3VariableID' => $Valve3VariableID, 'ImageMediaID' => $ImageMediaID, 'InsideVariableID' => $InsideVariableID, 'SwitchVariableID' => $SwitchVariableID,
-            'OperationVariableID' => $OperationVariableID, 'RemainingVariableID' => $RemainingVariableID]) as $name => $label) {
+            'OperationVariableID' => $OperationVariableID, 'RemainingVariableID' => $RemainingVariableID, 'SlatsVariableID' => $SlatsVariableID]) as $name => $label) {
             $this->UpdateFormField($name, 'value', $label);
         }
     }
@@ -2619,6 +2634,7 @@ class HomeAgent extends IPSModuleStrict
                         'device'      => ['type' => 'string', 'description' => 'Key of the card.'],
                         'command'     => ['type' => 'string', 'enum' => ['on', 'off', 'open', 'close', 'stop', 'play', 'pause', 'next', 'previous']],
                         'percent'     => ['type' => 'number', 'minimum' => 0, 'maximum' => 100],
+                        'slats'       => ['type' => 'number', 'minimum' => 0, 'maximum' => 100],
                         'temperature' => ['type' => 'number'],
                         'humidity'    => ['type' => 'number'],
                         'volume'      => ['type' => 'number', 'minimum' => 0, 'maximum' => 100],
@@ -2646,6 +2662,7 @@ class HomeAgent extends IPSModuleStrict
         if ($offered !== []) {
             $commands = array_values(array_intersect(DeviceIndex::COMMANDS, $offered));
             $hasPercent = in_array('percent', $offered, true);
+            $hasSlats = in_array('slats', $offered, true);
             $hasTemperature = in_array('temperature', $offered, true);
             $hasColorTemperature = in_array('color_temperature', $offered, true);
             $hasColor = in_array('color', $offered, true);
@@ -2691,6 +2708,9 @@ class HomeAgent extends IPSModuleStrict
             }
             if ($hasPercent) {
                 $properties['percent'] = ['type' => 'number', 'minimum' => 0, 'maximum' => 100, 'description' => $hasBlinds ? 'Brightness of a light, or how far a blind or window is open (0 closed, 100 open).' : 'Brightness of a light, 0 switches it off.'];
+            }
+            if ($hasSlats) {
+                $properties['slats'] = ['type' => 'number', 'minimum' => 0, 'maximum' => 100, 'description' => 'Slats of a blind in percent between their two end positions, the same number get_state gives; alone or with percent, open or close in one call.'];
             }
             if ($hasTemperature) {
                 $properties['temperature'] = ['type' => 'number', 'description' => 'Target temperature in °C for a thermostat (heating setpoint).'];
@@ -2738,7 +2758,7 @@ class HomeAgent extends IPSModuleStrict
                 $properties['mute'] = ['type' => 'boolean', 'description' => 'true mutes a media player, false unmutes it.'];
             }
             // Was der Assistent angeben kann, in der Reihenfolge des Schemas.
-            $fields = array_values(array_filter([$commands !== [] ? 'a command' : '', $hasPercent ? 'percent' : '', $hasTemperature ? 'temperature' : '', $hasHumidity ? 'humidity' : '', $hasMode ? 'mode' : '', $hasFan ? 'fan_speed' : '', $hasColorTemperature ? 'color_temperature' : '', $hasColor ? 'color' : '', $hasVolume ? 'volume' : '', $hasVolumeChange ? 'volume_change' : '', $hasMute ? 'mute' : '']));
+            $fields = array_values(array_filter([$commands !== [] ? 'a command' : '', $hasPercent ? 'percent' : '', $hasSlats ? 'slats' : '', $hasTemperature ? 'temperature' : '', $hasHumidity ? 'humidity' : '', $hasMode ? 'mode' : '', $hasFan ? 'fan_speed' : '', $hasColorTemperature ? 'color_temperature' : '', $hasColor ? 'color' : '', $hasVolume ? 'volume' : '', $hasVolumeChange ? 'volume_change' : '', $hasMute ? 'mute' : '']));
             $give = count($fields) > 1 ? implode(', ', array_slice($fields, 0, -1)) . ' or ' . array_last($fields) : $fields[0];
             $tools[] = [
                 'name'        => 'set_state',
@@ -2757,6 +2777,7 @@ class HomeAgent extends IPSModuleStrict
                     . (in_array('play', $offered, true) && in_array('volume', $offered, true) ? ' "Quiet music in the conservatory" → room=Wintergarten, type=media, command=play, volume=15.' : '')
                     . (in_array('play', $offered, true) && in_array('volume', $offered, true) ? ' "Quiet music in the conservatory" → room=Wintergarten, type=media, command=play, volume=15.' : '')
                     . ($hasPercent ? ' "Dim the ceiling light to a third" → name=Deckenlicht, percent=33.' : '')
+                    . ($hasSlats ? ' "Close the blinds in the office with the slats at half" → room=Büro, type=blind, command=close, slats=50.' : '')
                     . ($hasTemperature ? ' "Set the heating in the guest room to 21 degrees" → room=Gast, temperature=21.' : '')
                     . ($hasHumidity ? ' "Set the dehumidifier in the basement to 50 percent" → room=Keller, type=humidifier, humidity=50.' : '')
                     . ($hasFan ? ' "Set the dehumidifier fan to high" → type=humidifier, fan_speed=high.' : ''),
@@ -3926,7 +3947,7 @@ class HomeAgent extends IPSModuleStrict
             'heat' => $this->Translate('Heat meter (archived as counter)'), 'heatpower' => $this->Translate('Heat output'),
             'valve' => $this->Translate('Valve position'), 'valve2' => $this->Translate('Valve position 2'), 'valve3' => $this->Translate('Valve position 3'),
             'image' => $this->Translate('Image (media object with a still image)'), 'inside' => $this->Translate('Inside temperature'), 'switch' => $this->Translate('On/off'),
-            'operation' => $this->Translate('Operating state'), 'remaining' => $this->Translate('Remaining time')];
+            'operation' => $this->Translate('Operating state'), 'remaining' => $this->Translate('Remaining time'), 'slats' => $this->Translate('Slats')];
     }
 
     /**
@@ -3985,6 +4006,8 @@ class HomeAgent extends IPSModuleStrict
         $fields['Tilt'] = ['visible' => $type === 'window', 'caption' => $this->Translate('Tilt window (fully open means tilted)')];
         // Umweltertrag (Vaillant über ebusd): nur bei Typen mit Wärme
         $fields['HeatIsYield'] = ['visible' => in_array('heat', DeviceIndex::TYPE_ROLES[$type]['roles'], true), 'caption' => $this->Translate('Heat is the environmental yield (electricity is added)')];
+        // Die Richtung der Lamellen ist unabhängig von der Position (B122)
+        $fields['SlatsInvert'] = ['visible' => in_array('slats', DeviceIndex::TYPE_ROLES[$type]['roles'], true), 'caption' => $this->Translate('Reverse slats (if 0 % and 100 % are swapped)')];
         // „Nur abfragen“ ergibt nur bei Typen Sinn, die sich sonst schalten ließen.
         $fields['ReadOnly'] = ['visible' => in_array($type, DeviceIndex::CONTROLLABLE, true) || $type === 'window', 'caption' => $this->Translate('Query only (the assistant must not switch this device)')];
         return $fields;

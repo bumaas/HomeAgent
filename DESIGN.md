@@ -109,7 +109,8 @@ Jede Karte hat von oben nach unten dieselben Teile; was ein Gerät nicht hat, f�
    längere normal. Messwerte ohne Zustand zeigen „AKTUELL“. Ohne Hauptwert hat die Zeile trotzdem dessen Höhe, damit
    einfache Karten einer Zeile gleich hoch sind.
 4. **Balken** für Prozentwerte (Helligkeit, Öffnung, Lautstärke). Er ist zugleich Schieberegler.
-5. **Weitere Bedienung**, jede mit Beschriftung in Großbuchstaben darüber: Sollwert („SOLLWERT“, „ZIELFEUCHTE“) mit
+5. **Weitere Bedienung**, jede mit Beschriftung in Großbuchstaben darüber: Lamellen eines Rollladens („LAMELLEN“, rechts
+   daneben der Wert in %, darunter ein Balken wie die Öffnung), Sollwert („SOLLWERT“, „ZIELFEUCHTE“) mit
    −/+, dann Auswahlen („MODUS“, „LÜFTERSTUFE“). Beim Licht die Farbtemperatur („FARBTEMPERATUR“, rechts daneben der
    Wert in K) und die Farbe („FARBE“, Tupfer).
 

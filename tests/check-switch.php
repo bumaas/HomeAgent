@@ -250,7 +250,7 @@ function oderNull(callable $aufruf): mixed
 
 $rollen = oderNull(static fn () => DeviceIndex::ROLES);
 $typRollen = oderNull(static fn () => DeviceIndex::TYPE_ROLES) ?? [];
-pruefe($rollen === ['state' => 'StateVariableID', 'level' => 'LevelVariableID', 'moving' => 'MovingVariableID', 'stop' => 'StopVariableID', 'power' => 'PowerVariableID', 'energy' => 'EnergyVariableID', 'setpoint' => 'SetpointVariableID', 'colortemp' => 'ColorTempVariableID', 'color' => 'ColorVariableID', 'playback' => 'PlaybackVariableID', 'volume' => 'VolumeVariableID', 'mute' => 'MuteVariableID', 'title' => 'TitleVariableID', 'artist' => 'ArtistVariableID', 'humidity' => 'HumidityVariableID', 'mode' => 'ModeVariableID', 'fan' => 'FanVariableID', 'heat' => 'HeatVariableID', 'heatpower' => 'HeatPowerVariableID', 'valve' => 'ValveVariableID', 'valve2' => 'Valve2VariableID', 'valve3' => 'Valve3VariableID', 'image' => 'ImageMediaID', 'inside' => 'InsideVariableID', 'switch' => 'SwitchVariableID', 'operation' => 'OperationVariableID', 'remaining' => 'RemainingVariableID'], 'Fähigkeiten und ihre Schlüssel in der Zeile: ' . json_encode($rollen));
+pruefe($rollen === ['state' => 'StateVariableID', 'level' => 'LevelVariableID', 'moving' => 'MovingVariableID', 'stop' => 'StopVariableID', 'power' => 'PowerVariableID', 'energy' => 'EnergyVariableID', 'setpoint' => 'SetpointVariableID', 'colortemp' => 'ColorTempVariableID', 'color' => 'ColorVariableID', 'playback' => 'PlaybackVariableID', 'volume' => 'VolumeVariableID', 'mute' => 'MuteVariableID', 'title' => 'TitleVariableID', 'artist' => 'ArtistVariableID', 'humidity' => 'HumidityVariableID', 'mode' => 'ModeVariableID', 'fan' => 'FanVariableID', 'heat' => 'HeatVariableID', 'heatpower' => 'HeatPowerVariableID', 'valve' => 'ValveVariableID', 'valve2' => 'Valve2VariableID', 'valve3' => 'Valve3VariableID', 'image' => 'ImageMediaID', 'inside' => 'InsideVariableID', 'switch' => 'SwitchVariableID', 'operation' => 'OperationVariableID', 'remaining' => 'RemainingVariableID', 'slats' => 'SlatsVariableID'], 'Fähigkeiten und ihre Schlüssel in der Zeile: ' . json_encode($rollen));
 pruefe(array_keys($typRollen) === array_keys(DeviceIndex::TYPES), 'jeder Typ hat einen Eintrag in der Fähigkeitstabelle: ' . json_encode(array_keys($typRollen)));
 $unstimmig = [];
 foreach ($typRollen as $typ => $def) {
@@ -260,7 +260,7 @@ foreach ($typRollen as $typ => $def) {
 }
 pruefe($typRollen !== [] && $unstimmig === [], 'jeder Typ nennt bekannte Fähigkeiten und mindestens eine Pflichtfähigkeit, unstimmig: ' . implode(', ', $unstimmig));
 pruefe(($typRollen['light'] ?? null) === ['roles' => ['state', 'level', 'power', 'energy', 'colortemp', 'color'], 'required' => ['state', 'level']], 'Licht: Schaltzustand und/oder Helligkeit, wahlweise Leistung, Zähler, Farbtemperatur und Farbe');
-pruefe(($typRollen['blind'] ?? null) === ['roles' => ['level', 'moving', 'stop'], 'required' => ['level']], 'Rollladen: Position, dazu wahlweise Fahrstatus und Stoppvariable');
+pruefe(($typRollen['blind'] ?? null) === ['roles' => ['level', 'moving', 'stop', 'slats'], 'required' => ['level']], 'Rollladen: Position, dazu wahlweise Fahrstatus, Stoppvariable und Lamellen');
 pruefe(($typRollen['temperature'] ?? null) === ['roles' => ['state'], 'required' => ['state']], 'Messwert: eine Variable');
 
 $rollenVon = static fn (array $zeile): ?array => oderNull(static fn () => DeviceIndex::rolesOf($zeile));

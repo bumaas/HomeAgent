@@ -9,7 +9,7 @@ Rollladen halb schließen und bekommt eine kurze, eindeutige Antwort. Er sieht u
 die Geräte, die Sie freigeben.
 
 > **Stand:** Beta, erprobt auf drei Anlagen und bei den ersten Testern. Der Assistent fragt ab und schaltet. Er stellt
-> Helligkeit, Farbe, Farbtemperatur, Position, Sollwerte, Betriebsart und Lüfterstufe, hält Rollläden an, startet
+> Helligkeit, Farbe, Farbtemperatur, Position, Lamellen, Sollwerte, Betriebsart und Lüfterstufe, hält Rollläden an, startet
 > Szenen und bedient Mediaplayer. Verbrauch und Leistung kennt er auch hinter Zählern und Unterzählern, fürs Haus
 > dazu die Kosten und bei einem dynamischen Tarif die kommenden Strompreise, bei Wärmepumpen Wärme und Arbeitszahl. Verläufe von Messwerten und Leistungen und Zeitleisten von Zuständen gibt
 > es als Text und in der Claude-App und ChatGPT als Diagramm. Von Kameras holt er das gespeicherte Standbild und sagt, von wann es ist. Die Geräteliste lässt sich aus einer Alexa-Instanz vorschlagen.
@@ -241,6 +241,7 @@ Name, Alias, Typ und den Namen der Variablen.
 | Wiedergabe, Lautstärke, Stumm, Titel, Interpret | Die Variablen, die Symcon in der Darstellung „Media Player“ zusammenfasst: die Wiedergabe mit einem der Profile `~Playback`, `~PlaybackNoStop`, `~PlaybackPreviousNext`, `~PlaybackPreviousNextNoStop` oder `~PlayerStatus`, die Lautstärke (in Prozent ihres Bereichs angesagt), Stumm als Wahrheitswert, Titel und Interpret als Text. Beim Mediaplayer heißt der Zustand „Ein/Aus“. |
 | Helligkeit/Position | Beim Licht die Helligkeit. Sie wird bei eingeschaltetem Licht mit angesagt und lässt sich in Prozent stellen. Beim Rollladen die Position, beim Fenster der Antrieb. Bei KNX braucht die Positionsadresse ihre Rückmeldeadresse, sonst zeigt die Variable nur den gesendeten Wert, und das Modul meldet das Ziel als erreicht, während der Rollladen noch fährt. |
 | Fahrstatus | Wahlweise eine Variable, die meldet, ob der Rollladen gerade fährt, etwa `WORKING` bei Homematic oder der Laufstatus beim Velux KLF200. Dann antwortet das Modul sofort mit „fährt“, auch wenn die Position erst am Ziel kommt. Die Variable muss falsch oder 0 sein, solange der Rollladen steht. Bei Homematic IP ist das `PROCESS`, `ACTIVITY_STATE` steht im Stillstand auf 3 und passt nicht. |
+| Lamellen | Wahlweise beim Rollladen: die Variable, die die Lamellen einer Jalousie dreht. Sie braucht eine Aktion und zählt in Prozent zwischen ihren beiden Endlagen. Mit der Darstellung „Rollladen“ und Rotation ist „Außen“ 100 %, sonst der größte Wert. Der Selbsttest zeigt beide Enden; sind sie vertauscht, dreht der Haken „Lamellen umkehren“ sie um. |
 | Stopp | Wahlweise: eine Variable, die die Fahrt anhält, also ein Wahrheitswert mit Aktion oder eine Auswahl mit dem Eintrag „Stop“ (etwa „Aktion“ beim HomeAssistant-Modul). Homematic- und Velux-KLF200-Geräte hält das Modul auch ohne sie an. |
 | Leistung | Wahlweise: die aktuelle Leistung, etwa `POWER` eines Homematic-Messkanals. Sie steht in jeder Antwort hinter dem Zustand, zum Beispiel „an (26.1 W)“. |
 | Zähler | Ebenso wahlweise: der Energiezähler, etwa `ENERGY_COUNTER`. Für den Verbrauch über Zeiträume muss er im Archiv mit der Aggregation „Zähler“ geloggt sein (siehe [Was archiviert sein muss](#was-archiviert-sein-muss)). Hängt ein Gerät an einer Messsteckdose, dürfen beide Zeilen dieselbe Leistung und denselben Zähler tragen; Verbrauch und Leistung eines Raums oder des Hauses zählen jede Variable nur einmal, und der Selbsttest weist darauf hin. |
@@ -260,7 +261,7 @@ Welche Variablen ein Gerät braucht, hängt vom Typ ab:
 | Licht | Schaltzustand, Helligkeit oder beides. Ein Dimmer ohne eigenen Schalter hat nur die Helligkeit. Wahlweise Leistung, Zähler, Farbtemperatur und Farbe. |
 | Schalter, Steckdose | Schaltzustand, wahlweise Leistung, Zähler und Innentemperatur |
 | Gerät | Schaltzustand oder Leistung, wahlweise Zähler, Innentemperatur, Wärmezähler, Wärmeleistung, Betriebsstatus und Restlaufzeit. Ein Gerät nur mit Leistung, etwa eine Wärmepumpe, lässt sich abfragen, aber nicht schalten. |
-| Rollladen | Position, dazu wahlweise Fahrstatus und Stopp |
+| Rollladen | Position, dazu wahlweise Lamellen, Fahrstatus und Stopp |
 | Thermostat | Sollwert, wahlweise die Ist-Temperatur, bis zu drei Ventile, Modus, Lüfterstufe und Ein/Aus (Klimagerät), Leistung und Zähler |
 | Mediaplayer | Ein/Aus, Wiedergabe oder Lautstärke, wahlweise Stumm, Titel, Interpret, Leistung und Zähler |
 | Luftbe-/entfeuchter | Ein/Aus oder Zielfeuchte, wahlweise Ist-Feuchte, Modus und Lüfterstufe |
@@ -663,6 +664,7 @@ aus und gibt dazu einen Befehl oder einen Prozentwert an:
 | `volume_change` | macht einen Mediaplayer um so viele Prozentpunkte lauter oder leiser, ohne Zahl um 10 |
 | `mute` | schaltet einen Mediaplayer stumm (`true`) oder wieder laut (`false`) |
 | `percent` | stellt die Helligkeit eines Lichts oder die Öffnung eines Rollladens oder Fensters. Kommt dazu `open` oder `close`, gilt der Prozentwert. |
+| `slats` | dreht die Lamellen eines Rollladens in Prozent, allein oder in einem Aufruf mit `percent`, `open` oder `close` („Rollladen zu, Lamellen auf die Hälfte“) |
 | `temperature` | stellt den Sollwert eines Thermostats in °C; `on` und `off` stellen ein Thermostat ohne Modus auf seinen Sonder-Sollwert „On“ bzw. „Off“, wenn es einen hat, aber nur mit `type=thermostat` oder seinem Namen |
 | `humidity` | stellt die Zielfeuchte eines Luftbe- oder -entfeuchters in Prozent |
 | `mode`, `fan_speed` | setzt Modus oder Lüfterstufe per Name, etwa „Kontinuierlich“ oder „Hoch“ |
@@ -676,6 +678,10 @@ sich so nicht ausschalten; die Antwort sagt das dann, statt die kleinste Stufe z
 offen sind: 0 ist ganz geschlossen, 100 ganz offen. Die Antwort nennt
 dieselbe Zahl: „offen“, „geschlossen“ oder „30 % offen“, bei einem Kippfenster „gekippt“ und „30 %
 gekippt“.
+
+Hat ein Rollladen Lamellen, nennt die Zeile beides: „geschlossen, Lamellen 35 %“. Weil die Fahrt
+die Lamellen mitdrehen kann, schickt das Modul erst die Fahrt und danach die Lamellen. Bis sie stehen, lautet die Antwort „Lamellen auf
+50 % gesendet, noch nicht bestätigt“.
 
 Das Werkzeug bietet nur an, was Ihre freigegebenen Geräte können. Ohne Rollladen und ohne Fenster mit
 Antrieb gibt es `open` und `close` nicht, ohne dimmbares Licht und ohne beides keinen Prozentwert. Ein
@@ -855,8 +861,8 @@ sie. Tokens und Kopplungscodes stehen nie darin. Abgewiesene Anfragen ohne Anmel
   Regler einer Wärmepumpe nur einmal am Tag weiter, steht der ganze Vortag kurz nach Mitternacht im Archiv; „gestern“
   meint dann den Tag davor.
 - Die Spitze der Hausleistung ist ein Stundenmittel aus den Zählern der Bilanz. Kurze Spitzen, etwa beim Anlaufen eines Geräts, zeigt nur die Netzleistung oder das einzelne Gerät.
-- Lamellen, deren Variable die Darstellung „Rollladen“ mit Rotation trägt, bekommen nur eine
-  Prozentzahl ohne „offen“ oder „geschlossen“.
+- Lamellen haben nur eine Prozentzahl. Welche Stellung waagerecht ist, weiß das Modul nicht. Die Position und die
+  Lamellen in einem Aufruf sind noch an keinem Gerät erprobt.
 - Der Endpunkt spricht MCP über einfache HTTP-Anfragen und bietet keinen Datenstrom an. Clients, die
   zwingend einen Datenstrom (SSE) verlangen, können sich nicht direkt verbinden. Per OAuth melden sich
   nur Clients mit einem Client ID Metadata Document an, erprobt sind die Claude-App und ChatGPT. ChatGPT

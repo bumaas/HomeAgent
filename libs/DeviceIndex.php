@@ -84,6 +84,8 @@ final class DeviceIndex
         // Betriebsstatus und Restlaufzeit eines Hausgeräts (B117, Home Connect: Waschmaschine, Trockner, Spülmaschine)
         'operation' => 'OperationVariableID',
         'remaining' => 'RemainingVariableID',
+        // Lamellen einer Jalousie neben ihrer Position (B122)
+        'slats'     => 'SlatsVariableID',
     ];
 
     /**
@@ -156,7 +158,7 @@ final class DeviceIndex
         // Wärmepumpe (B83): Wärmezähler und Wärmeleistung wahlweise, daraus Arbeitszahl und Leistungszahl
         // Hausgerät mit Programm (B117): Betriebsstatus und Restlaufzeit wahlweise
         'appliance'   => ['roles' => ['state', 'power', 'energy', 'heat', 'heatpower', 'inside', 'operation', 'remaining'], 'required' => ['state', 'power']],
-        'blind'       => ['roles' => ['level', 'moving', 'stop'], 'required' => ['level']],
+        'blind'       => ['roles' => ['level', 'moving', 'stop', 'slats'], 'required' => ['level']],
         // Klimagerät und AV-Receiver nehmen Strom auf (B85): Leistung und Zähler wahlweise. Bis zu drei Ventile (B101,
         // Burkhard 25.10.2026: drei feste Felder), ein Raum hat oft mehrere Heizkörper an einem Thermostat.
         'thermostat'  => ['roles' => ['state', 'setpoint', 'mode', 'fan', 'power', 'energy', 'valve', 'valve2', 'valve3', 'switch'], 'required' => ['setpoint']],
@@ -442,6 +444,8 @@ final class DeviceIndex
             'Tilt'     => (bool)($e['Tilt'] ?? false),
             // Wärmezähler und Wärmeleistung zählen nur den Umweltertrag, der Strom kommt dazu (Vaillant über ebusd)
             'HeatIsYield' => (bool)($e['HeatIsYield'] ?? false),
+            // Richtung der Lamellen, unabhängig von der Richtung der Position (B122)
+            'SlatsInvert' => (bool)($e['SlatsInvert'] ?? false),
             'roles'    => self::rolesOf($e),
             // Zähler, an dem das Gerät hängt (B82): seine Energievariable, 0 = keiner
             'MeteredBy' => self::meteredByOf($e),
@@ -3437,6 +3441,15 @@ final class DeviceIndex
         if ($mute !== null && !is_bool($mute)) {
             return $this->fail($this->t('Parameter "mute" must be true or false.'));
         }
+        // Lamellen gehen allein oder mit einer Fahrt („Rollladen zu, Lamellen auf 50 %“ in einem Aufruf, B122).
+        $slats = $arguments['slats'] ?? null;
+        if ($slats !== null && ((!is_int($slats) && !is_float($slats)) || $slats < 0 || $slats > 100)) {
+            return $this->fail($this->t('Parameter "slats" must be a number from 0 to 100.'));
+        }
+        $others = array_diff_key($arguments, array_flip(['room', 'floor', 'type', 'name', 'slats', 'percent', 'command']));
+        if ($slats !== null && (!in_array($command, ['', 'open', 'close'], true) || array_filter($others, static fn (mixed $v): bool => $v !== null) !== [])) {
+            return $this->fail($this->t('Nothing was changed. Give slats alone or with percent, open or close.'));
+        }
         $sound = array_filter([$volume, $volumeChange, $mute], static fn (mixed $v): bool => $v !== null);
         // Lautstärke darf mit play, pause oder stop kommen: spart dem Sprachmodell eine Runde (Leitbild „schnell vor
         // günstig“, Bedienungs-Blindtest 12.10.2026). Stumm bleibt allein.
@@ -3492,7 +3505,7 @@ final class DeviceIndex
         if ($percent !== null && ((!is_int($percent) && !is_float($percent)) || $percent < 0 || $percent > 100)) {
             return $this->fail($this->t('Parameter "percent" must be a number from 0 to 100.'));
         }
-        if ($command === '' && $percent === null && $temperature === null && $kelvin === null && $color === null && $sound === [] && $humidity === null && $choice === []) {
+        if ($command === '' && $percent === null && $temperature === null && $kelvin === null && $color === null && $sound === [] && $humidity === null && $choice === [] && $slats === null) {
             return $this->fail(sprintf($this->t('Nothing was changed: give a command (%s), a percent value or a temperature.'), implode(', ', self::COMMANDS)));
         }
         // open oder close mit einem Wert stellt den Öffnungsgrad: „halb runter“ kam von Qwen3 14B als close mit
@@ -3520,11 +3533,11 @@ final class DeviceIndex
         $type = trim((string)($arguments['type'] ?? ''));
 
         // Was verlangt ist, heißt wie das Feld des Werkzeugs; so kann der Assistent es korrigieren.
-        $ability = $mode !== null ? 'mode' : ($fanSpeed !== null ? 'fan_speed' : ($mute !== null ? 'mute' : ($volumeChange !== null ? 'volume_change' : ($volume !== null ? 'volume' : ($color !== null ? 'color' : ($kelvin !== null ? 'color_temperature' : ($humidity !== null ? 'humidity' : ($temperature !== null ? 'temperature' : ($percent !== null ? 'percent' : $command)))))))));
+        $ability = $slats !== null ? 'slats' : ($mode !== null ? 'mode' : ($fanSpeed !== null ? 'fan_speed' : ($mute !== null ? 'mute' : ($volumeChange !== null ? 'volume_change' : ($volume !== null ? 'volume' : ($color !== null ? 'color' : ($kelvin !== null ? 'color_temperature' : ($humidity !== null ? 'humidity' : ($temperature !== null ? 'temperature' : ($percent !== null ? 'percent' : $command))))))))));
         $understand = array_filter($selection['entries'], static fn (array $e): bool => in_array($ability, self::abilitiesOf($e), true) && (!$withPlayback || in_array($command, self::abilitiesOf($e), true))
             && ($direction === '' || in_array($direction, self::abilitiesOf($e), true)));
         // In Absagen der Befehl, sonst hieße es beim Licht „versteht percent nicht, versteht percent“
-        $named = $direction !== '' ? $direction : $ability;
+        $named = $direction !== '' && $slats === null ? $direction : $ability;
         // „an“ setzt einen Mediaplayer ohne schaltbares Ein/Aus nur mit type=media fort (B86); „Wintergarten an“ soll keine
         // Musik starten (Burkhard 18.10.2026, Review Frage 1).
         $resumeOnly = $command === 'on' && $type !== 'media' ? array_filter($understand, fn (array $e): bool => $this->pausesOnOff($e)) : [];
@@ -3651,6 +3664,19 @@ final class DeviceIndex
         }
         if ($temperature !== null) {
             return $this->setpointAnswer($this->runSetpoint($understand, (float)$temperature), $filter, $closing);
+        }
+        if ($slats !== null) {
+            $slatsWord = sprintf($this->t('slats %s'), self::formatNumber((float)$slats) . ' %');
+            if ($command !== '') {
+                $result = $this->runLevel($understand, $command === 'open' ? 100.0 : 0.0, null, (float)$slats);
+                return $this->switchAnswer($result, $this->t($command === 'open' ? 'open' : 'closed') . ', ' . $slatsWord, $filter, $closing);
+            }
+            $result = $percent !== null ? $this->runLevel($understand, (float)$percent, null, (float)$slats) : $this->runSlats($understand, (float)$slats);
+            $value = $percent !== null ? self::formatNumber((float)$percent) . ' %, ' . $slatsWord : $slatsWord;
+            $head = $result['pending'] > 0
+                ? sprintf($this->t('%d of %d devices set to %s, %d not confirmed yet (%s).'), $result['reached'], $result['total'], $value, $result['pending'], $filter)
+                : sprintf($this->t('%d of %d devices set to %s (%s).'), $result['reached'], $result['total'], $value, $filter);
+            return $this->answer($head, $result, $closing);
         }
         if ($percent !== null) {
             return $this->levelAnswer($this->runLevel($understand, (float)$percent), (float)$percent, $filter, $closing);
@@ -3824,7 +3850,7 @@ final class DeviceIndex
             if (!isset($roles['level'])) {
                 return [];
             }
-            return ($row['StopVia'] ?? '') !== '' ? ['open', 'close', 'stop', 'percent'] : ['open', 'close', 'percent'];
+            return array_merge(($row['StopVia'] ?? '') !== '' ? ['open', 'close', 'stop', 'percent'] : ['open', 'close', 'percent'], isset($roles['slats']) ? ['slats'] : []);
         }
         // Ein Thermostat stellt man auf eine Temperatur; ein Klimagerät hat dazu Modus und Lüfterstufe per Name
         // (B19). „off“ setzt dort den Modus „off“; „on“ gibt es nicht, Heizen, Kühlen und Auto wären alle möglich.
@@ -3886,7 +3912,7 @@ final class DeviceIndex
         foreach ($rows as $row) {
             $found = array_merge($found, self::abilitiesOf($row));
         }
-        return array_values(array_intersect(array_merge(self::COMMANDS, ['percent', 'temperature', 'humidity', 'color_temperature', 'color', 'volume', 'volume_change', 'mute', 'mode', 'fan_speed']), $found));
+        return array_values(array_intersect(array_merge(self::COMMANDS, ['percent', 'slats', 'temperature', 'humidity', 'color_temperature', 'color', 'volume', 'volume_change', 'mute', 'mode', 'fan_speed']), $found));
     }
 
     /**
@@ -4001,7 +4027,7 @@ final class DeviceIndex
      * @param null|string $reachedWord Wort für ein Gerät am Ziel, wenn nicht die Stufe genannt werden soll („an“, „aus“)
      * @return array{lines: array<int, string>, total: int, reached: int, pending: int, failed: int}
      */
-    private function runLevel(array $entries, float $percent, ?string $reachedWord = null): array
+    private function runLevel(array $entries, float $percent, ?string $reachedWord = null, ?float $slats = null): array
     {
         // Ein ausgeschaltetes Gerät mit eigenem Schalter wird gleich nach dem Stellen eingeschaltet,
         // ohne erst auf die Bestätigung der Stufe zu warten: Manche Dimmer nehmen die Stufe im
@@ -4011,7 +4037,7 @@ final class DeviceIndex
         $jobs = [];
         $switching = [];
         foreach ($entries as $index => $entry) {
-            $jobs[$index] = $this->startLevelJob($entry, $percent);
+            $jobs[$index] = $this->startLevelJob($entry, $percent, $slats);
             if ($jobs[$index]['note'] !== null) {
                 continue;
             }
@@ -4035,6 +4061,9 @@ final class DeviceIndex
                     return false;
                 }
                 if (isset($switching[$index]) && !$this->isSwitchedOn($job, $switching[$index]) && $this->backend->failure($switching[$index]) === null) {
+                    return false;
+                }
+                if ($job['note'] === null && isset($job['slats']) && $this->levelReached($job) && !$this->levelReached($job['slats']) && $this->backend->failure($job['slats']['variable']) === null) {
                     return false;
                 }
             }
@@ -4088,6 +4117,23 @@ final class DeviceIndex
                         $job['note'] = sprintf($this->t($text), $target, $current);
                     }
                 }
+                $before = $result['status'][$index];
+                if (isset($job['slats']) && $before !== 'failed') {
+                    // Solange der Rollladen fährt, zählt auch eine passende Lamelle nicht: Die Fahrt dreht sie noch mit.
+                    // Scheitert die Fahrt eines Rollladens, der schon am Ziel stand, gingen die Lamellen nie hinaus.
+                    $travelError = $this->backend->failure($job['variable']);
+                    [$status, $text] = $travelError !== null
+                        ? ['failed', sprintf($this->t('slats failed: %s'), $travelError)]
+                        : $this->slatsResult($job['entry'], $job['slats'], $before === 'reached');
+                    $job['note'] .= ', ' . $text;
+                    if ($status !== $before) {
+                        $result[$before]--;
+                        $result[$status]++;
+                        $result['status'][$index] = $status;
+                        // Die Lamelle folgt nach der Fahrt, das ist wie ein fahrender Rollladen kein Problem
+                        $result['underway'] = ($result['underway'] ?? 0) + ($status === 'pending' ? 1 : ($before === 'pending' ? -1 : 0));
+                    }
+                }
             } else {
                 $result['failed']++;
                 $result['status'][$index] = 'failed';
@@ -4095,6 +4141,119 @@ final class DeviceIndex
             $result['lines'][$index] = $this->line($job['entry'], $job['note']);
         }
         return $result;
+    }
+
+    /**
+     * Stellt nur die Lamellen der Rollläden (B122) und wartet gemeinsam auf die Rückmeldung.
+     *
+     * @param array<int, array<string, mixed>> $entries
+     * @return array{lines: array<int, string>, status: array<int, string>, total: int, reached: int, pending: int, failed: int}
+     */
+    private function runSlats(array $entries, float $slats): array
+    {
+        $jobs = [];
+        foreach ($entries as $index => $entry) {
+            $job = $this->slatsJob($entry, $slats);
+            if ($job['note'] === null) {
+                $error = $this->backend->request($job['variable'], $job['target']);
+                $job['note'] = $error === null ? null : sprintf($this->t('failed: %s'), $error);
+            }
+            $jobs[$index] = $job;
+        }
+        $this->waitUntil(fn (): bool => !array_any($jobs, fn (array $job): bool => $job['note'] === null && !$this->levelReached($job) && $this->backend->failure($job['variable']) === null));
+        $result = ['lines' => [], 'status' => [], 'total' => count($jobs), 'reached' => 0, 'pending' => 0, 'failed' => 0];
+        foreach ($jobs as $index => $job) {
+            $status = 'failed';
+            $text = $job['note'];
+            if ($text === null) {
+                [$status, $slatsText] = $this->slatsResult($entries[$index], $job, true);
+                $text = $this->positionText($entries[$index]) . ', ' . $slatsText;
+            }
+            $result[$status]++;
+            $result['status'][$index] = $status;
+            $result['lines'][$index] = $this->line($entries[$index], $text);
+        }
+        return $result;
+    }
+
+    /**
+     * Variable und Rohwert für eine Lamellenstellung in Prozent; „note“ nennt, warum sie sich nicht stellen lässt.
+     *
+     * @return array{variable: int, target: int|float, note: ?string}
+     */
+    private function slatsJob(array $entry, float $slats): array
+    {
+        $variable = $entry['roles']['slats'] ?? 0;
+        $value = $variable > 0 ? ($this->backend->read($variable)['value'] ?? null) : null;
+        if ((!is_int($value) && !is_float($value)) || !$this->backend->hasAction($variable)) {
+            return ['variable' => $variable, 'target' => 0, 'note' => $this->t('has no adjustable slats')];
+        }
+        $travel = self::slatsTravel($this->backend->range($variable), $entry['SlatsInvert'] ?? false);
+        if ($travel === null) {
+            return ['variable' => $variable, 'target' => 0, 'note' => $this->t('failed: the value range of the slats variable is unknown')];
+        }
+        $target = $travel['closed'] + ($travel['open'] - $travel['closed']) * $slats / 100.0;
+        return ['variable' => $variable, 'target' => is_int($value) ? (int)round($target) : round($target, 2), 'note' => null];
+    }
+
+    /**
+     * Was aus dem Stellen der Lamellen geworden ist. $settled = false: Der Rollladen fährt noch.
+     *
+     * @param array{variable: int, target: int|float, note: ?string} $job
+     * @return array{0: string, 1: string} Status (reached, pending, failed) und Text
+     */
+    private function slatsResult(array $entry, array $job, bool $settled): array
+    {
+        if ($settled && $this->levelReached($job)) {
+            return ['reached', sprintf($this->t('slats %s'), $this->slatsText($entry))];
+        }
+        $error = $this->backend->failure($job['variable']);
+        if ($error !== null) {
+            return ['failed', sprintf($this->t('slats failed: %s'), $error)];
+        }
+        return ['pending', sprintf($this->t('slats to %s sent, not confirmed yet (currently %s)'), $this->slatsText($entry, $job['target']), $this->slatsText($entry))];
+    }
+
+    /**
+     * Rohwerte für 0 % („closed“) und 100 % („open“) der Lamellen. Nennt die Anlage eine Richtung (Darstellung
+     * „Rollladen“, Profil mit „.Reversed“, Modul), gilt sie, sonst ist der größte Wert 100 %, wie angezeigt. Welche
+     * Stellung waagerecht ist, weiß das Modul nicht und fragt auch nicht danach (Burkhard 27.12.2026).
+     *
+     * @param null|array<string, mixed> $range Ergebnis von DeviceBackend::range()
+     * @return null|array{open: float, closed: float}
+     */
+    public static function slatsTravel(?array $range, bool $invert): ?array
+    {
+        if ($range !== null && !in_array($range['source'] ?? '', ['presentation', 'rotation', 'reversed', 'module'], true)) {
+            $range = ['min' => $range['min'], 'max' => $range['max'], 'open' => $range['max'], 'closed' => $range['min']];
+        }
+        return self::travel($range, $invert);
+    }
+
+    /** Stellung der Lamellen in Prozent, ohne $raw die aktuelle; ohne bekannten Bereich der Text der Anlage. */
+    private function slatsText(array $entry, int|float|null $raw = null): string
+    {
+        $percent = $this->slatsPercent($entry, $raw);
+        return $percent === null ? (string)($this->backend->read($entry['roles']['slats'] ?? 0)['formatted'] ?? '?') : $percent . ' %';
+    }
+
+    /** Stellung der Lamellen in ganzen Prozent; null, wenn Wert oder Bereich unbekannt sind. */
+    private function slatsPercent(array $entry, int|float|null $raw = null): ?int
+    {
+        $variable = $entry['roles']['slats'] ?? 0;
+        $value = $raw ?? ($variable > 0 ? ($this->backend->read($variable)['value'] ?? null) : null);
+        $travel = $variable > 0 ? self::slatsTravel($this->backend->range($variable), $entry['SlatsInvert'] ?? false) : null;
+        if ($travel === null || (!is_int($value) && !is_float($value))) {
+            return null;
+        }
+        return (int)round(max(0.0, min(100.0, self::travelPercent($travel, $value))));
+    }
+
+    /** Position eines Rollladens in Worten, ohne seine Lamellen. */
+    private function positionText(array $entry): string
+    {
+        $main = $this->backend->read($this->mainVariable($entry));
+        return $main === null ? sprintf($this->t('not available (variable %d is missing)'), $this->mainVariable($entry)) : $this->blindText($entry, $main);
     }
 
     /**
@@ -5059,9 +5218,9 @@ final class DeviceIndex
     /**
      * Löst das Stellen eines Geräts aus.
      *
-     * @return array{entry: array<string, mixed>, variable: int, target: bool|int|float, start: int|float, updatedBefore: int, off: bool, note: ?string}
+     * @return array{entry: array<string, mixed>, variable: int, target: bool|int|float, start: int|float, updatedBefore: int, off: bool, note: ?string, slats?: array{variable: int, target: int|float, note: ?string}}
      */
-    private function startLevelJob(array $entry, float $percent): array
+    private function startLevelJob(array $entry, float $percent, ?float $slats = null): array
     {
         $job = ['entry' => $entry, 'variable' => 0, 'target' => 0, 'start' => 0, 'updatedBefore' => 0, 'off' => false, 'note' => null];
         $state = $entry['roles']['state'] ?? 0;
@@ -5126,7 +5285,18 @@ final class DeviceIndex
         $job['start'] = $level['value'];
         $job['updatedBefore'] = $this->backend->updated($levelVariable);
         $job['target'] = is_int($level['value']) ? (int)round($target) : round($target, 2);
-        $error = $this->backend->request($levelVariable, $job['target']);
+        if ($slats === null) {
+            $error = $this->backend->request($levelVariable, $job['target']);
+        } else {
+            // Lassen sich die Lamellen nicht stellen, fährt auch der Rollladen nicht: Ein halber Befehl wäre schwer zu
+            // erklären. Sonst erst die Fahrt, dann die Lamellen, denn die Fahrt dreht sie mit (Zeptrion Air).
+            $job['slats'] = $this->slatsJob($entry, $slats);
+            if ($job['slats']['note'] !== null) {
+                $job['note'] = $job['slats']['note'];
+                return $job;
+            }
+            $error = $this->backend->requestInOrder([[$levelVariable, $job['target']], [$job['slats']['variable'], $job['slats']['target']]]);
+        }
         if ($error !== null) {
             $job['note'] = sprintf($this->t('failed: %s'), $error);
         }
@@ -5939,7 +6109,11 @@ final class DeviceIndex
             }
             return ['text' => ($active ? $this->t($words[0]) . ' (' . $this->levelText($entry, $main) . ')' : $this->t($words[1])), 'active' => $active];
         }
-        return ['text' => $entry['Type'] === 'blind' ? $this->blindText($entry, $main) : $main['formatted'], 'active' => null];
+        if ($entry['Type'] === 'blind') {
+            $slats = isset($entry['roles']['slats']) ? ', ' . sprintf($this->t('slats %s'), $this->slatsText($entry)) : '';
+            return ['text' => $this->blindText($entry, $main) . $slats, 'active' => null];
+        }
+        return ['text' => $main['formatted'], 'active' => null];
     }
 
     /**
@@ -8068,7 +8242,7 @@ final class DeviceIndex
     }
 
     /** Felder, die eine Karte an control_device schickt; das Schema in module.php nennt dieselben. */
-    public const CARD_FIELDS = ['command', 'percent', 'temperature', 'humidity', 'volume', 'mode', 'fan_speed', 'color_temperature', 'color'];
+    public const CARD_FIELDS = ['command', 'percent', 'slats', 'temperature', 'humidity', 'volume', 'mode', 'fan_speed', 'color_temperature', 'color'];
 
     /** Schlüssel einer Karte aus allen Variablen des Geräts; ein Thermostat und sein Raumfühler teilen sich eine. */
     public static function cardKey(array $entry): string
@@ -8103,6 +8277,9 @@ final class DeviceIndex
         if (in_array('percent', $abilities, true)) {
             $controls['percent'] = $this->cardPercent($entry);
         }
+        if (in_array('slats', $abilities, true)) {
+            $controls['slats'] = ['label' => $this->t('Slats'), 'value' => $this->slatsPercent($entry)];
+        }
         foreach (['temperature' => 'temperature', 'humidity' => 'humidity'] as $ability => $field) {
             if (in_array($ability, $abilities, true)) {
                 $controls['setpoint'] = $this->cardSetpoint($entry, $field);
@@ -8134,7 +8311,9 @@ final class DeviceIndex
             }
         }
         [$figure, $shown] = $this->cardFigure($entry, $state['active']);
-        $status = self::cardStatus($state['text'], $shown);
+        // Die Lamellen zeigt ihr Regler; ohne Bedienung stehen sie im Text (B122)
+        $text = isset($controls['slats']) ? str_replace(', ' . sprintf($this->t('slats %s'), $this->slatsText($entry)), '', $state['text']) : $state['text'];
+        $status = self::cardStatus($text, $shown);
         // Zeigt die Karte Sollwert oder Auswahl selbst, steht links nur der Modus bzw. beim Luftbe-/entfeuchter und
         // der Lüftung an/aus (Burkhard 13.10.2026: „Soll 24 °C, Aus, Lüfter Auto“ stand neben den Reglern).
         if (isset($controls['setpoint']) || isset($controls['options'])) {

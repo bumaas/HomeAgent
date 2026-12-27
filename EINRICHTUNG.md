@@ -172,6 +172,8 @@ So gehst du vor:
    - Hat ein Klimagerät eine eigene Variable für an/aus neben der Betriebsart (Panasonic Comfort
      Cloud: „Betrieb“, Ident Operate), trägst du sie am thermostat als SwitchVariableID ein. Ohne sie
      erscheint ein ausgeschaltetes Gerät mit seiner letzten Betriebsart.
+   - Hat ein Rollladen Lamellen mit eigener Variable (Drehgrad, Lamelle, LEVEL_2), trägst du sie am blind als
+     SlatsVariableID ein statt als eigene Zeile. Welches Ende bei dir 0 % heißt, bestätige ich.
    - Bei Rollläden auch den Fahrstatus (MovingVariableID), wo es ihn gibt. Hat bei KNX die Instanz der
      Position keine Rückmeldeadresse, nennst du mir das als offene Frage: Ihre Variable zeigt dann nur
      den gesendeten Wert. Liefert ein Gerät Soll- und Istposition getrennt (Homematic IP: zwei
@@ -252,9 +254,10 @@ So gehst du vor:
    du mir als offene Frage. Hinweise halten dich nicht auf: Meldet der Selbsttest OK, ist das
    Speichern fertig, und du nennst sie in der Zusammenfassung; nur bei einem Fehler hältst du an
    und fragst mich. Ob ein Rollladen, ein Fenster oder eine Tür richtig herum zählt, weiß nur
-   ich: Zeig mir je Rollladen die Richtung aus dem Selbsttest und den Stand laut Symcon, je Fenster und
-   Tür den Zustand laut Symcon, und frag mich, ob das stimmt. Invert setzt du nur dort, wo ich sage,
-   dass es vertauscht ist.
+   ich: Zeig mir je Rollladen die Richtung aus dem Selbsttest und den Stand laut Symcon, bei Lamellen
+   auch, welcher Wert 0 % und welcher 100 % ist, je Fenster und Tür den Zustand laut Symcon, und frag
+   mich, ob das stimmt. Invert (bei Lamellen SlatsInvert) setzt du nur dort, wo ich sage, dass es
+   vertauscht ist.
 
 Regeln:
 - Schalte nichts und löse keine Aktion an Geräten aus. Nur lesen und die Instanz konfigurieren.

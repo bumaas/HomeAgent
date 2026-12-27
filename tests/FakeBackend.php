@@ -197,6 +197,22 @@ final class FakeBackend implements DeviceBackend
         return null;
     }
 
+    /** @var list<list<array{0: int, 1: mixed}>> Aufträge aus mehreren Aktionen in fester Reihenfolge */
+    public array $orders = [];
+
+    /** Mehrere Aktionen nacheinander; nach einem Fehlschlag entfällt der Rest, wie im Skript der Anlage. */
+    public function requestInOrder(array $steps): ?string
+    {
+        $this->orders[] = $steps;
+        foreach ($steps as [$variableId, $value]) {
+            $error = $this->request($variableId, $value);
+            if ($error !== null || isset($this->failures[$variableId])) {
+                return $error;
+            }
+        }
+        return null;
+    }
+
     /** Zeitpunkt der letzten Aktualisierung in ms, wie an der Anlage nur auf die Sekunde genau. */
     public function updated(int $variableId): int
     {

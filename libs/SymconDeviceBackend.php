@@ -34,6 +34,37 @@ final class SymconDeviceBackend implements DeviceBackend
         }
         PHP;
 
+    /**
+     * Wie ACTION_SCRIPT, aber für mehrere Aktionen nacheinander (Rollladen und seine Lamellen, B122). HAGT_STEPS ist
+     * JSON, weil die Parameter eines Skripts keine Listen tragen. Nach einem Fehlschlag entfällt der Rest.
+     */
+    private const SEQUENCE_SCRIPT = <<<'PHP'
+        foreach (json_decode($_IPS['HAGT_STEPS'], true) as $step) {
+            $error = null;
+            set_error_handler(static function (int $number, string $text) use (&$error): bool {
+                $error = $text;
+                return true;
+            });
+            try {
+                $ok = (bool)RequestAction($step['variable'], $step['value']);
+            } catch (Throwable $e) {
+                $ok = false;
+                $error = $e->getMessage();
+            }
+            restore_error_handler();
+            if (!$ok) {
+                if ($_IPS['HAGT_INSTANCE'] > 0) {
+                    IPS_RequestAction($_IPS['HAGT_INSTANCE'], 'ActionFailed', json_encode([
+                        'key'      => $step['key'],
+                        'variable' => $step['variable'],
+                        'error'    => $error ?? 'RequestAction returned false',
+                    ], JSON_INVALID_UTF8_SUBSTITUTE));
+                }
+                break;
+            }
+        }
+        PHP;
+
     private const REQUEST_CALL = 'RequestAction($_IPS[\'HAGT_VARIABLE\'], $_IPS[\'HAGT_VALUE\'])';
 
     /**
@@ -136,6 +167,19 @@ final class SymconDeviceBackend implements DeviceBackend
         // zurück, wenn das Gerät am Ziel ist (Velux KLF200 mit WaitForFinishSession: 31 Sekunden
         // für eine Fahrt). Die Antwort an den Assistenten darf darauf nicht warten.
         return $this->runAction($variableId, self::REQUEST_CALL, $value);
+    }
+
+    public function requestInOrder(array $steps): ?string
+    {
+        $list = [];
+        foreach ($steps as [$variableId, $value]) {
+            $key = bin2hex(random_bytes(6));
+            $this->started[$variableId] = $key;
+            $list[] = ['variable' => $variableId, 'value' => $value, 'key' => $key];
+        }
+        // Ohne den Schalter käme 50.0 als Ganzzahl an
+        $parameters = ['HAGT_INSTANCE' => $this->instanceId, 'HAGT_STEPS' => json_encode($list, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION)];
+        return self::guarded(static fn (): bool => IPS_RunScriptTextEx(self::SEQUENCE_SCRIPT, $parameters), 'IPS_RunScriptTextEx returned false');
     }
 
     public function stopMethod(int $levelVariable, int $stopVariable): string

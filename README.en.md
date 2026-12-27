@@ -8,7 +8,7 @@ still open?", say "Turn off the lights in the living room" or close a blind half
 unambiguous answer. It only sees and switches the devices you release.
 
 > **Status:** beta, tried on three systems and by the first testers. The assistant queries and switches. It sets
-> brightness, colour, colour temperature, position, setpoints, operating mode and fan speed, stops blinds, starts
+> brightness, colour, colour temperature, position, slats, setpoints, operating mode and fan speed, stops blinds, starts
 > scenes and operates media players. It knows consumption and power also behind meters and sub-meters, for the house
 > also the costs and with a dynamic tariff the coming electricity prices, for heat pumps heat and performance factor. Histories of measured values and power and timelines of states come as text
 > and, in the Claude app and ChatGPT, as charts. From cameras it fetches the stored still image and says when it was taken. The device list can be proposed from an Alexa instance.
@@ -235,6 +235,7 @@ name, alias, type and the names of the variables.
 | Playback, volume, mute, title, artist | The variables Symcon combines in the "Media Player" presentation: playback with one of the profiles `~Playback`, `~PlaybackNoStop`, `~PlaybackPreviousNext`, `~PlaybackPreviousNextNoStop` or `~PlayerStatus`, the volume (announced in percent of its range), mute as a boolean, title and artist as text. For a media player the state is called "On/off". |
 | Brightness/position | For a light the brightness. It is announced together with a light that is on and can be set in percent. For a blind the position, for a window the drive. With KNX the position address needs its feedback address, otherwise the variable only shows the value sent, and the module reports the target as reached while the blind is still moving. |
 | Moving state | Optional: a variable that reports whether the blind is moving, for example `WORKING` on Homematic or the run status on the Velux KLF200. The module then answers "moving" at once, even if the position only arrives at the end. The variable has to be false or 0 while the blind stands still. On Homematic IP that is `PROCESS`; `ACTIVITY_STATE` is 3 at rest and does not fit. |
+| Slats | Optional for a blind: the variable that turns the slats of a venetian blind. It needs an action and counts in percent between its two end positions. With the "blind" presentation and rotation, "outside" is 100 %, otherwise the greatest value. The self test shows both ends; if they are swapped, tick "Reverse slats". |
 | Stop | Optional: a variable that stops the travel, that is a boolean with an action or a selection with the entry "Stop" (such as "Aktion" in the HomeAssistant module). Homematic and Velux KLF200 devices are stopped by the module even without it. |
 | Power | Optional: the current power, for example `POWER` of a Homematic metering channel. It follows the state in every answer, for example "on (26.1 W)". |
 | Energy meter | Also optional: the energy counter, for example `ENERGY_COUNTER`. For consumption over periods the archive must log it with the aggregation "counter" (see [What must be archived](#what-must-be-archived)). If a device hangs on a metering socket, both rows may carry the same power and energy meter; consumption and power of a room or the house count each variable only once, and the self test points it out. |
@@ -254,7 +255,7 @@ Which variables a device needs depends on its type:
 | Light | Switching state, brightness or both. A dimmer without a separate switch only has the brightness. Optionally power, energy meter, colour temperature and colour. |
 | Switch, socket | Switching state, optionally power, energy meter and inside temperature |
 | Appliance | Switching state or power, optionally energy meter, inside temperature, heat meter, heat output, operating state and remaining time. An appliance with power only, such as a heat pump, can be queried but not switched. |
-| Blind | Position, optionally moving state and stop |
+| Blind | Position, optionally slats, moving state and stop |
 | Thermostat | Setpoint, optionally the current temperature, up to three valves, mode, fan speed and on/off (air conditioner), power and energy meter |
 | Media player | On/off, playback or volume, optionally mute, title, artist, power and energy meter |
 | Humidifier | On/off or target humidity, optionally current humidity, mode and fan speed |
@@ -654,6 +655,7 @@ when querying and adds a command or a percent value:
 | `volume_change` | makes a media player louder or quieter by that many percentage points, 10 without a number |
 | `mute` | mutes a media player (`true`) or unmutes it (`false`) |
 | `percent` | sets the brightness of a light or how far a blind or window is open. If `open` or `close` comes with it, the percentage counts. |
+| `slats` | turns the slats of a blind in percent, alone or in one call with `percent`, `open` or `close` ("close the blind, slats at half") |
 | `temperature` | sets the setpoint of a thermostat in °C; `on` and `off` set a thermostat without mode to its special setpoint "On" or "Off" if it has one, but only with `type=thermostat` or its name |
 | `humidity` | sets the target humidity of a humidifier or dehumidifier in percent |
 | `mode`, `fan_speed` | sets mode or fan speed by name, for example "Continuous" or "High" |
@@ -666,6 +668,10 @@ this way; the answer then says so instead of sending the smallest level (see
 [The release list](#the-release-list)). For blinds and windows the number says how far they are open: 0 is fully closed,
 100 fully open. The answer names the same number: "open", "closed" or "30 %
 open", for a tilt window "tilted" and "30 % tilted".
+
+If a blind has slats, the row names both: "closed, slats 35 %". Moving the blind can turn the slats as well, so the module
+sends the travel first and the slats after it. Until they have turned, the answer reads "slats to 50 % sent, not confirmed
+yet".
 
 The tool only offers what your released devices can do. Without a blind and without a window with a
 drive there is no `open` and `close`, without a dimmable light and without both no percent value. A
@@ -841,8 +847,8 @@ available. **Show protocol** shows the last 200 lines, **Download protocol** dow
   a heat pump only counts on once a day, the whole previous day lands in the archive shortly after midnight; "yesterday"
   then means the day before.
 - The peak of the house power is an hourly mean from the meters of the balance. Short peaks, such as a device starting up, only show in the grid power or the single device.
-- Slats whose variable carries the "blind" presentation with rotation only get a percentage without
-  "open" or "closed".
+- Slats only have a percentage. The module does not know which position is horizontal. Position and slats in one call
+  have not been tried on a device yet.
 - The endpoint speaks MCP over plain HTTP requests and offers no event stream. Clients that require
   an event stream (SSE) cannot connect directly. With OAuth only clients with a Client ID Metadata
   Document can sign in; the Claude app and ChatGPT have been tried. ChatGPT also connects with the token.

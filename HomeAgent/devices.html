@@ -353,6 +353,21 @@
     return bar;
   }
 
+  // Lamellen einer Jalousie: Balken wie die Öffnung, der Wert steht rechts neben der Beschriftung
+  function slatsElement(card, slats, el) {
+    var box = node("div", "choice");
+    var head = node("div", "capline");
+    head.appendChild(node("div", "caption", slats.label));
+    var shown = node("div", "caption", slats.value === null ? "–" : slats.value + " %");
+    head.appendChild(shown);
+    box.appendChild(head);
+    var bar = barElement(card, slats.value === null ? 0 : slats.value, "slats", node("div"), el);
+    bar.setAttribute("aria-label", card.name + ": " + slats.label);
+    bar.addEventListener("input", function () { shown.textContent = bar.value + " %"; });
+    box.appendChild(bar);
+    return box;
+  }
+
   // Farbtemperatur in Kelvin: Regler von warm nach kalt, der Wert steht rechts neben der Beschriftung
   function kelvinElement(card, ct, el) {
     var box = node("div", "choice" + (ct.active ? "" : " dim"));
@@ -463,6 +478,7 @@
     } else if (card.figure && card.figure.unit === "%" && (group === "cover" || group === "light" || group === "media")) {
       el.appendChild(barElement(card, Number(card.figure.value), null, figure, el));
     }
+    if (c.slats) { el.appendChild(slatsElement(card, c.slats, el)); }
     if (c.setpoint) {
       var sp = c.setpoint;
       var setRow = node("div", "row");

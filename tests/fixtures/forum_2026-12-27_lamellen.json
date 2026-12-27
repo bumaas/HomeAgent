@@ -1,0 +1,12 @@
+{
+    "quelle": "Forum t/144611 #106 (27.12.2026), Rollladen mit Lamellen am Zeptrion-Air-Modul eines Anwenders",
+    "echt": "Namen, Typen und Darstellung beider Variablen (Offen bei 0, Geschlossen bei 100; Innen bei 100, Außen bei 0) und der Text „Geschlossen“ der Position, abgelesen von seinen Screenshots. Reihenfolge und Folgen einer Fahrt aus dem Quelltext des Moduls (mb-stern/Zeptrion-Air, Zweig development, f1946aa): Die Position steht sofort auf dem Ziel, die Lamelle dreht dabei auf 0 (abwärts) bzw. 100 (aufwärts), ein Lamellenbefehl während der Fahrt wird erst 500 ms nach ihrem Ende ausgeführt.",
+    "angenommen": "IDs, Raum, Rohwert 65 der Lamelle (angezeigt sind „65 % rechts“, den Rohwert zeigt der Screenshot nicht) und die Fahrzeit von 40 s.",
+    "variablen": {
+        "61001": {"wert": 100, "formatiert": "Geschlossen", "aktion": true, "bereich": {"min": 0, "max": 100, "offen": 0, "geschlossen": 100, "herkunft": "presentation"}},
+        "61002": {"wert": 65, "formatiert": "65 % rechts", "aktion": true, "bereich": {"min": 0, "max": 100, "offen": 0, "geschlossen": 100, "herkunft": "rotation"}}
+    },
+    "geraete": [
+        {"Room": "Büro", "Name": "Rollo Büro West", "Aliases": "", "Type": "blind", "LevelVariableID": 61001, "SlatsVariableID": 61002, "Invert": false, "ReadOnly": false}
+    ]
+}
