@@ -362,7 +362,7 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
   (`cardOf`: `group`, `figure`, `status`, `active`, `controls`). Ziele von „−“/„+“ rechnet das Modul (`cardSetpoint`,
   Sonderwerte zählen vom nächsten Rand). `control_device` mit `cardKey` geht über `setState` mit `onlyKey`; zurück kommt
   die neue Karte und `problem`. Nur der Schlüssel liefert die Karte neu (Nachführen bei `moving` oder `not_confirmed`,
-  alle 3 s, höchstens 90 s, Lamellen bis zum verlangten Wert). Eine Antwort zeichnet nur ihre Karte neu, eine bediente Karte wartet. Das Schema von
+  alle 3 s, höchstens 90 s, Lamellen bis `target` der Antwort). Eine Antwort zeichnet nur ihre Karte neu, eine bediente Karte wartet. Das Schema von
   `control_device` nennt jedes Feld der Karte. Test `check-karten.php`.
 - **Vorlagen** (`PromptCatalog`): „Haus verlassen“, „Gute Nacht“, „Energiebericht“ je nach Freigabeliste; Nur-Lese ohne
   Frage nach dem Schalten. Test `check-prompts.php`.

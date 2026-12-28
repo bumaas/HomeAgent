@@ -8284,7 +8284,13 @@ final class DeviceIndex
         }
         // „problem“ wie in „Was nicht geklappt hat“: Nur dann zeigt die Karte die Antwort, sonst reicht der neue Zustand
         // (Burkhard 12.10.2026: nach dem Schalten stand die ganze Antwort von set_state auf der Karte).
-        return $result + ['structuredContent' => ['kind' => 'cards', 'problem' => $this->problem, 'cards' => [$this->cardOf($entry, false)]]];
+        $card = $this->cardOf($entry, false);
+        // Worauf die Seite beim Nachfragen wartet: der Wert, den der Regler am Ziel zeigt. Kennt die Variable weniger als
+        // 100 Stufen, ist das nicht der verlangte (Nachreview 28.12.2026: 5 % ergab 4 %, die Seite fragte 90 s nach).
+        if (isset($arguments['slats'], $card['controls']['slats']) && !$result['isError']) {
+            $card['controls']['slats']['target'] = $this->slatsPercent($entry, $this->slatsJob($entry, (float)$arguments['slats'])['target']);
+        }
+        return $result + ['structuredContent' => ['kind' => 'cards', 'problem' => $this->problem, 'cards' => [$card]]];
     }
 
     /** Felder, die eine Karte an control_device schickt; das Schema in module.php nennt dieselben. */

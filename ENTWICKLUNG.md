@@ -266,7 +266,10 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     wird in ganzen Prozent (`slatsReached`), weil 49,8 als „auf 50 % gesendet … (derzeit 50 %)“ dastand. Für die Position
     gilt weiter die Toleranz von 0,006. (4) `close` mit `slats` für einen Raum ließ Rollläden ohne Lamellen offen;
     jetzt fahren sie mit (`$withoutSlats`), Fenster mit Antrieb nicht. Beim Namen bleibt es bei der Absage.
-  - Offen: An keinem Gerät erprobt. Bei Aktoren, die eine Lamelle während der Fahrt annehmen und die Fahrt dann abbrechen,
+  - Nachreview von build 330 (28.12.2026), behoben in build 331: Die Karte verglich ihren Regler mit dem verlangten Wert.
+    Eine Ganzzahl mit weniger als 100 Stufen trifft ihn oft nicht (0 bis 90: 5 % ergibt 4 %), die Seite fragte dann 90 s
+    nach und behielt den Hinweis. Jetzt nennt `control_device` das gerundete Ziel (`controls.slats.target`).
+  - Erprobt am 28.12.2026 von einem Anwender mit Zeptrion Air (build 330, „Rollladen zu, Lamellen auf 50 %“). Offen: Bei Aktoren, die eine Lamelle während der Fahrt annehmen und die Fahrt dann abbrechen,
     wäre ein Warten auf das Ende der Fahrt nötig.
 - **Fahrstatus:** `reportsMoving` liest einen Wahrheitswert, eine Zahl ungleich 0 oder einen Text außer leer, stop,
   stopped und idle als „fährt“. Anlass 09.12.2026: Der Assistent eines Anwenders fand beim Einrichtungsauftrag

@@ -229,7 +229,8 @@
       }
       if (fresh) { replace(fresh); } else { redraw(card.key); }
       if (fresh && (fresh.moving || (result.structuredContent && result.structuredContent.problem === "not_confirmed"))) {
-        watch(card.key, Date.now(), 0, args.slats);
+        var slats = fresh.controls && fresh.controls.slats;
+        watch(card.key, Date.now(), 0, slats ? slats.target : undefined);
       }
       done.push(card.room + " · " + card.name + ": " + text.split("\n")[0]);
       done = done.slice(-5);
@@ -245,7 +246,8 @@
   // die Karte alle drei Sekunden neu: control_device nur mit dem Schlüssel schaltet nichts. Burkhard 13.10.2026: die
   // Karte blieb bei „fährt auf 90 % offen (derzeit offen)“ stehen. Ohne Fahrt zweimal, höchstens 90 Sekunden.
   // Lamellen drehen sich oft erst nach der Fahrt, und manches Modul zeigt die Fahrt nicht (Zeptrion Air). Deshalb fragt
-  // die Seite nach, bis ihr Regler den verlangten Wert zeigt, und behält so lange den Hinweis „noch nicht bestätigt“.
+  // die Seite nach, bis ihr Regler das Ziel zeigt (target der Antwort, auf eine Stufe der Variable gerundet), und behält
+  // so lange den Hinweis „noch nicht bestätigt“.
   var watches = {}, turns = {}, busy = {}, showRoom = false;
   function watch(key, started, round, slats) {
     if (watches[key]) { clearTimeout(watches[key]); }

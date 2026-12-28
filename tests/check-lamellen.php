@@ -175,7 +175,7 @@ pruefe($r['isError'] && $anlage->requests === [], 'kennt keiner Lamellen, bleibt
 // Befund 2: Die Kartenseite wartet auf den verlangten Wert. Hier nur der Quelltext, das Verhalten im Browser ist
 // nicht Teil der Suite.
 $seite = (string)file_get_contents(dirname(__DIR__) . '/HomeAgent/devices.html');
-pruefe(str_contains($seite, 'watch(card.key, Date.now(), 0, args.slats)') && str_contains($seite, '(fresh.moving || waiting || round < 1)') && str_contains($seite, 'if (!fresh.moving && !waiting) { delete replies[key]; }'), 'die Karte fragt nach, bis die Lamelle steht, und behält so lange den Hinweis');
+pruefe(str_contains($seite, 'watch(card.key, Date.now(), 0, slats ? slats.target : undefined)') && str_contains($seite, '(fresh.moving || waiting || round < 1)') && str_contains($seite, 'if (!fresh.moving && !waiting) { delete replies[key]; }'), 'die Karte fragt nach, bis die Lamelle steht, und behält so lange den Hinweis');
 
 /* --- Absagen und Auswahl ---------------------------------------------------------------------- */
 
@@ -206,6 +206,19 @@ $karte = rufe('lesen', $name, $werte, [$zeile], $de)['structuredContent']['cards
 pruefe(!isset($karte['controls']['slats']) && ($karte['status'] ?? '') === 'geschlossen, Lamellen 35 %', 'ohne Bedienung steht die Lamelle im Text: ' . json_encode($karte));
 $r = rufe('karte', ['device' => DeviceIndex::cardKey($zeile), 'slats' => 80], $werte, [$zeile]);
 pruefe($anlage->requests === [[LAMELLE, 20]] && ($r['structuredContent']['cards'][0]['controls']['slats']['value'] ?? null) === 80, 'der Regler stellt über control_device: ' . json_encode($r));
+// Die Seite wartet auf den Wert, den der Regler am Ziel zeigt (Nachreview 28.12.2026): Kennt die Variable weniger als 100
+// Stufen, ist das nicht der verlangte. Angenommen ist der Bereich 0 bis 90, mitgeschnitten ist 0 bis 100.
+pruefe(($r['structuredContent']['cards'][0]['controls']['slats']['target'] ?? null) === 80, 'die Antwort nennt das Ziel des Reglers: ' . json_encode($r));
+$grob = $mit(LAMELLE, ['bereich' => ['max' => 90, 'geschlossen' => 90] + $werte[LAMELLE]['bereich']]);
+$r = rufe('karte', ['device' => DeviceIndex::cardKey($zeile), 'slats' => 5], $grob, [$zeile]);
+$regler = $r['structuredContent']['cards'][0]['controls']['slats'] ?? [];
+pruefe($anlage->requests === [[LAMELLE, 86]] && ($regler['value'] ?? null) === 4 && ($regler['target'] ?? null) === 4, 'gerundet auf eine Stufe der Variable: ' . json_encode($r));
+$r = rufe('karte', ['device' => DeviceIndex::cardKey($zeile), 'command' => 'close'], $werte, [$zeile]);
+pruefe(isset($r['structuredContent']['cards'][0]['controls']['slats']) && !isset($r['structuredContent']['cards'][0]['controls']['slats']['target']), 'ohne Lamellenbefehl kein Ziel (schon vorher richtig): ' . json_encode($r));
+$r = rufe('karte', ['device' => DeviceIndex::cardKey($zeile), 'slats' => 50], $mit(LAMELLE, ['verhalten' => 'fehler', 'fehlertext' => 'Kanal gestört']), [$zeile]);
+pruefe($r['isError'] && !isset($r['structuredContent']['cards'][0]['controls']['slats']['target']), 'nach einem Fehlschlag gibt es nichts abzuwarten (schon vorher richtig): ' . json_encode($r));
+$r = rufe('karte', ['device' => DeviceIndex::cardKey($zeile), 'slats' => '50'], $werte, [$zeile]);
+pruefe($r['isError'] && $anlage->requests === [] && !str_starts_with($r['text'], 'FEHLT'), 'ein ungültiger Wert bleibt eine Absage (schon vorher richtig): ' . json_encode($r));
 
 /* --- Aktionsskript: zwei Aktionen nacheinander ------------------------------------------------- */
 
