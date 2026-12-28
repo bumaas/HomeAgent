@@ -11,6 +11,7 @@ require_once __DIR__ . '/../libs/SceneIndex.php';
 require_once __DIR__ . '/../libs/AlexaImport.php';
 require_once __DIR__ . '/../libs/SignInGuard.php';
 require_once __DIR__ . '/../libs/SymconDeviceBackend.php';
+require_once __DIR__ . '/../libs/WeatherForecast.php';
 
 /**
  * Home Agent: ein MCP-Server über einen WebHook, durch den KI-Assistenten das Haus bedienen.
@@ -52,7 +53,7 @@ class HomeAgent extends IPSModuleStrict
     private const ROW_COLOR_ERROR = '#FFC0C0';
 
     /** Aufklappbare Bereiche des Formulars, deren Zustand das Modul sich merkt. */
-    private const PANELS = ['PanelAccesses', 'PanelRooms', 'PanelDevices', 'PanelScenes', 'PanelBalance', 'PanelTrouble', 'PanelClaude', 'PanelHA', 'PanelOther'];
+    private const PANELS = ['PanelAccesses', 'PanelRooms', 'PanelDevices', 'PanelScenes', 'PanelBalance', 'PanelWeather', 'PanelTrouble', 'PanelClaude', 'PanelHA', 'PanelOther'];
 
     /**
      * Was nicht geklappt hat (Burkhard 12.10.2026): höchstens so viele Einträge, je Art ein Hinweis für den
@@ -162,6 +163,8 @@ class HomeAgent extends IPSModuleStrict
         $this->RegisterPropertyFloat('FeedInTariff', 0.0);
         // Preisvorschau (B118): Textvariable mit den kommenden Preisen als JSON-Liste (start, end, price)
         $this->RegisterPropertyInteger('PriceForecastVariableID', 0);
+        // Wettervorhersage (B21): Instanz eines Wettermoduls aus WeatherForecast::MODULES
+        $this->RegisterPropertyInteger('WeatherInstanceID', 0);
 
         $this->RegisterHook($this->hookPath());
     }
@@ -503,6 +506,22 @@ class HomeAgent extends IPSModuleStrict
                 'unit'  => sprintf($this->Translate('Note: the price forecast %s has no unit, it takes it from the electricity price, whose presentation or profile needs ct/kWh or €/kWh as suffix'), $named($forecast)),
                 'list'  => sprintf($this->Translate('Note: the price forecast %s holds no list of prices; it needs a string variable with a JSON list whose entries have start, end and price'), $named($forecast)),
                 'stale' => sprintf($this->Translate('Note: the price forecast %s holds no coming prices, its last entry ended %s'), $named($forecast), date('Y-m-d H:i', $forecastIndex->forecastEnd())),
+                default => null,
+            };
+            if ($note !== null) {
+                $lines[] = $note;
+            }
+        }
+        // Wettervorhersage (B21): falsche Instanz, keine Vorhersage oder abgelaufen
+        $weather = $this->weatherInstance();
+        $entered = $this->weatherProperty();
+        if ($entered > 1 && $weather === 0) {
+            $lines[] = sprintf($this->Translate('Note: the weather instance #%d does not exist or is not a supported weather module'), $entered);
+        } elseif ($weather > 0) {
+            $values = $backend->identValues($weather);
+            $note = match (WeatherForecast::problem($values, $backend->timestamp())) {
+                'empty' => sprintf($this->Translate('Note: the weather instance %s holds no forecast; set the count of its 3-hour forecast, 32 cover today and the next three days'), $named($weather)),
+                'stale' => sprintf($this->Translate('Note: the weather instance %s holds no coming forecast, its last one ended %s'), $named($weather), date('Y-m-d H:i', (int)WeatherForecast::end($values))),
                 default => null,
             };
             if ($note !== null) {
@@ -3265,6 +3284,31 @@ class HomeAgent extends IPSModuleStrict
         return $id > 1 && IPS_VariableExists($id) ? $id : 0;
     }
 
+    /** Die eingetragene Wetterinstanz, ungeprüft (0 oder 1 = keine). */
+    private function weatherProperty(): int
+    {
+        // Vor dem Neuladen der Bibliothek gibt es die Property bei bestehenden Instanzen noch nicht.
+        return (int)@$this->ReadPropertyInteger('WeatherInstanceID');
+    }
+
+    /** Die Wetterinstanz (B21), wenn sie existiert und zu einem unterstützten Modul gehört; sonst 0. */
+    private function weatherInstance(): int
+    {
+        $id = $this->weatherProperty();
+        return $id > 1 && IPS_InstanceExists($id) && in_array(IPS_GetInstance($id)['ModuleInfo']['ModuleID'], WeatherForecast::MODULES, true) ? $id : 0;
+    }
+
+    /**
+     * Kommende Abschnitte der Wettervorhersage; leer ohne Wetterinstanz.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function weatherSlots(): array
+    {
+        $id = $this->weatherInstance();
+        return $id > 0 ? WeatherForecast::slots($this->backend()->identValues($id), $this->backend()->timestamp()) : [];
+    }
+
     /** Gibt es die Preisvorschau samt Einheit? Nur dann nennt die Werkzeugliste type=price und hours. */
     private function hasForecast(): bool
     {
@@ -3380,7 +3424,8 @@ class HomeAgent extends IPSModuleStrict
         $ids = array_merge(
             array_filter(array_unique($media), static fn (int $id): bool => $id > 1 && IPS_MediaExists($id)),
             array_filter(array_unique($variables), static fn (int $id): bool => IPS_VariableExists($id)),
-            array_filter(array_unique($scripts), static fn (int $id): bool => IPS_ScriptExists($id))
+            array_filter(array_unique($scripts), static fn (int $id): bool => IPS_ScriptExists($id)),
+            array_filter([$this->weatherInstance()])
         );
         foreach ($ids as $id) {
             $this->RegisterReference($id);

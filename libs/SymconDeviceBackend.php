@@ -156,6 +156,18 @@ final class SymconDeviceBackend implements DeviceBackend
         return ['value' => GetValue($variableId), 'formatted' => trim(GetValueFormatted($variableId))];
     }
 
+    public function identValues(int $instanceId): array
+    {
+        $values = [];
+        foreach ($instanceId > 0 && IPS_InstanceExists($instanceId) ? IPS_GetChildrenIDs($instanceId) : [] as $id) {
+            $object = IPS_GetObject($id);
+            if ($object['ObjectType'] === 2 /* Variable */ && $object['ObjectIdent'] !== '') {
+                $values[$object['ObjectIdent']] = GetValue($id);
+            }
+        }
+        return $values;
+    }
+
     public function hasAction(int $variableId): bool
     {
         return $variableId > 0 && IPS_VariableExists($variableId) && HasAction($variableId);

@@ -1,0 +1,1332 @@
+{
+    "quelle": "nuc, 28.12.2026 19:03, nur gelesen: Instanz „OpenWeatherData“ (Store-Modul demel42.openweathermap), 16 Abschnitte zu drei Stunden, letzter Abruf 18:58:52. Weggelassen sind die beiden HTML-Texte (WeatherSummary, CurrentCondition). Die Reihenfolge der Variablen ist die der Anlage, nicht die der Abschnitte. „geaendert“ ist der Zeitpunkt der letzten Aktualisierung.",
+    "zeitzone": "Europe/Berlin",
+    "jetzt": 1798481000,
+    "instanz": 53770,
+    "modul": "{8072158E-53BF-482A-B925-F4FBE522CEF2}",
+    "konfiguration": {
+        "hourly_forecast_count": 16,
+        "lang": "de",
+        "update_interval": 5,
+        "with_absolute_humidity": false,
+        "with_absolute_pressure": false,
+        "with_cloudiness": false,
+        "with_condition_id": true,
+        "with_conditions": true,
+        "with_current_condition": true,
+        "with_dewpoint": false,
+        "with_heatindex": false,
+        "with_icon": true,
+        "with_rain_probability": false,
+        "with_summary": true,
+        "with_windangle": false,
+        "with_windchill": false,
+        "with_winddirection": false,
+        "with_windstrength": false,
+        "with_windstrength2text": false
+    },
+    "variablen": {
+        "10324": {
+            "name": "maximale Temperatur #1",
+            "ident": "HourlyForecastTemperatureMax_00",
+            "wert": 6.83,
+            "formatiert": "6,8 °C",
+            "geaendert": 1798480732
+        },
+        "10637": {
+            "name": "Luftdruck #11",
+            "ident": "HourlyForecastPressure_10",
+            "wert": 995,
+            "formatiert": "995 mbar",
+            "geaendert": 1798480732
+        },
+        "10705": {
+            "name": "Luftfeuchtigkeit #2",
+            "ident": "HourlyForecastHumidity_01",
+            "wert": 87,
+            "formatiert": "87 %",
+            "geaendert": 1798480732
+        },
+        "10894": {
+            "name": "minimale Temperatur #7",
+            "ident": "HourlyForecastTemperatureMin_06",
+            "wert": 7.34,
+            "formatiert": "7,3 °C",
+            "geaendert": 1798480732
+        },
+        "11113": {
+            "name": "Regenmenge #3",
+            "ident": "HourlyForecastRain_3h_02",
+            "wert": 0.26,
+            "formatiert": "0,3 mm",
+            "geaendert": 1798480732
+        },
+        "11336": {
+            "name": "maximale Temperatur #12",
+            "ident": "HourlyForecastTemperatureMax_11",
+            "wert": 8.36,
+            "formatiert": "8,4 °C",
+            "geaendert": 1798480732
+        },
+        "11718": {
+            "name": "Luftfeuchtigkeit #12",
+            "ident": "HourlyForecastHumidity_11",
+            "wert": 90,
+            "formatiert": "90 %",
+            "geaendert": 1798480732
+        },
+        "12677": {
+            "name": "Luftdruck #8",
+            "ident": "HourlyForecastPressure_07",
+            "wert": 998,
+            "formatiert": "998 mbar",
+            "geaendert": 1798480732
+        },
+        "12871": {
+            "name": "Wetterbedingung-Id #3",
+            "ident": "HourlyForecastConditionId_02",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "12878": {
+            "name": "Wetterbedingungen #3",
+            "ident": "HourlyForecastConditions_02",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "13456": {
+            "name": "Windgeschwindigkeit #2",
+            "ident": "HourlyForecastWindSpeed_01",
+            "wert": 22,
+            "formatiert": "22,0 km/h",
+            "geaendert": 1798480732
+        },
+        "13635": {
+            "name": "Regenmenge #5",
+            "ident": "HourlyForecastRain_3h_04",
+            "wert": 0.31,
+            "formatiert": "0,3 mm",
+            "geaendert": 1798480732
+        },
+        "13639": {
+            "name": "minimale Temperatur #13",
+            "ident": "HourlyForecastTemperatureMin_12",
+            "wert": 8.9,
+            "formatiert": "8,9 °C",
+            "geaendert": 1798480732
+        },
+        "13902": {
+            "name": "Beginn des Vorhersage-Zeitraumes #7",
+            "ident": "HourlyForecastBegin_06",
+            "wert": 1798545600,
+            "formatiert": "29.12.2026 13:00:00",
+            "geaendert": 1798480732
+        },
+        "14234": {
+            "name": "minimale Temperatur #2",
+            "ident": "HourlyForecastTemperatureMin_01",
+            "wert": 6.76,
+            "formatiert": "6,8 °C",
+            "geaendert": 1798480732
+        },
+        "14568": {
+            "name": "Schneefall #15",
+            "ident": "HourlyForecastSnow_3h_14",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "14661": {
+            "name": "Windgeschwindigkeit #3",
+            "ident": "HourlyForecastWindSpeed_02",
+            "wert": 22,
+            "formatiert": "22,0 km/h",
+            "geaendert": 1798480732
+        },
+        "15183": {
+            "name": "Wetterbedingung-Symbol #14",
+            "ident": "HourlyForecastConditionIcon_13",
+            "wert": "04d",
+            "formatiert": "04d",
+            "geaendert": 1798480732
+        },
+        "15314": {
+            "name": "Regenmenge #6",
+            "ident": "HourlyForecastRain_3h_05",
+            "wert": 0.24,
+            "formatiert": "0,2 mm",
+            "geaendert": 1798480732
+        },
+        "15344": {
+            "name": "Luftdruck #6",
+            "ident": "HourlyForecastPressure_05",
+            "wert": 999,
+            "formatiert": "999 mbar",
+            "geaendert": 1798480732
+        },
+        "15390": {
+            "name": "Wetterbedingungen #2",
+            "ident": "HourlyForecastConditions_01",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "15460": {
+            "name": "Luftfeuchtigkeit #5",
+            "ident": "HourlyForecastHumidity_04",
+            "wert": 87,
+            "formatiert": "87 %",
+            "geaendert": 1798480732
+        },
+        "15886": {
+            "name": "Windgeschwindigkeit #11",
+            "ident": "HourlyForecastWindSpeed_10",
+            "wert": 19,
+            "formatiert": "19,0 km/h",
+            "geaendert": 1798480732
+        },
+        "16098": {
+            "name": "Schneefall #13",
+            "ident": "HourlyForecastSnow_3h_12",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "16560": {
+            "name": "Schneefall #9",
+            "ident": "HourlyForecastSnow_3h_08",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "17066": {
+            "name": "Wetterbedingung-Symbol #13",
+            "ident": "HourlyForecastConditionIcon_12",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "17351": {
+            "name": "Beginn des Vorhersage-Zeitraumes #9",
+            "ident": "HourlyForecastBegin_08",
+            "wert": 1798567200,
+            "formatiert": "29.12.2026 19:00:00",
+            "geaendert": 1798480732
+        },
+        "17567": {
+            "name": "Luftfeuchtigkeit #13",
+            "ident": "HourlyForecastHumidity_12",
+            "wert": 86,
+            "formatiert": "86 %",
+            "geaendert": 1798480732
+        },
+        "17908": {
+            "name": "Windgeschwindigkeit #16",
+            "ident": "HourlyForecastWindSpeed_15",
+            "wert": 21,
+            "formatiert": "21,0 km/h",
+            "geaendert": 1798480732
+        },
+        "19451": {
+            "name": "Regenmenge der letzten drei Stunden",
+            "ident": "Rain_3h",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "19575": {
+            "name": "maximale Temperatur #8",
+            "ident": "HourlyForecastTemperatureMax_07",
+            "wert": 7,
+            "formatiert": "7,0 °C",
+            "geaendert": 1798480732
+        },
+        "19637": {
+            "name": "Regenmenge #9",
+            "ident": "HourlyForecastRain_3h_08",
+            "wert": 0.12,
+            "formatiert": "0,1 mm",
+            "geaendert": 1798480732
+        },
+        "19918": {
+            "name": "maximale Temperatur #2",
+            "ident": "HourlyForecastTemperatureMax_01",
+            "wert": 6.83,
+            "formatiert": "6,8 °C",
+            "geaendert": 1798480732
+        },
+        "19926": {
+            "name": "Schneefall #8",
+            "ident": "HourlyForecastSnow_3h_07",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "20208": {
+            "name": "minimale Temperatur #1",
+            "ident": "HourlyForecastTemperatureMin_00",
+            "wert": 6.73,
+            "formatiert": "6,7 °C",
+            "geaendert": 1798480732
+        },
+        "20422": {
+            "name": "Windgeschwindigkeit #8",
+            "ident": "HourlyForecastWindSpeed_07",
+            "wert": 20,
+            "formatiert": "20,0 km/h",
+            "geaendert": 1798480732
+        },
+        "20614": {
+            "name": "Beginn des Vorhersage-Zeitraumes #13",
+            "ident": "HourlyForecastBegin_12",
+            "wert": 1798610400,
+            "formatiert": "30.12.2026 07:00:00",
+            "geaendert": 1798480732
+        },
+        "20849": {
+            "name": "Regenmenge #10",
+            "ident": "HourlyForecastRain_3h_09",
+            "wert": 0.15,
+            "formatiert": "0,1 mm",
+            "geaendert": 1798480732
+        },
+        "20906": {
+            "name": "Luftfeuchtigkeit #7",
+            "ident": "HourlyForecastHumidity_06",
+            "wert": 80,
+            "formatiert": "80 %",
+            "geaendert": 1798480732
+        },
+        "21180": {
+            "name": "Wetterbedingung-Id #10",
+            "ident": "HourlyForecastConditionId_09",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "21510": {
+            "name": "minimale Temperatur #14",
+            "ident": "HourlyForecastTemperatureMin_13",
+            "wert": 9.47,
+            "formatiert": "9,5 °C",
+            "geaendert": 1798480732
+        },
+        "21513": {
+            "name": "Wetterbedingungen #16",
+            "ident": "HourlyForecastConditions_15",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "21848": {
+            "name": "minimale Temperatur #10",
+            "ident": "HourlyForecastTemperatureMin_09",
+            "wert": 7.46,
+            "formatiert": "7,5 °C",
+            "geaendert": 1798480732
+        },
+        "22007": {
+            "name": "Luftdruck #12",
+            "ident": "HourlyForecastPressure_11",
+            "wert": 993,
+            "formatiert": "993 mbar",
+            "geaendert": 1798480732
+        },
+        "22024": {
+            "name": "Luftfeuchtigkeit #16",
+            "ident": "HourlyForecastHumidity_15",
+            "wert": 83,
+            "formatiert": "83 %",
+            "geaendert": 1798480732
+        },
+        "22104": {
+            "name": "minimale Temperatur #5",
+            "ident": "HourlyForecastTemperatureMin_04",
+            "wert": 6.78,
+            "formatiert": "6,8 °C",
+            "geaendert": 1798480732
+        },
+        "22110": {
+            "name": "Temperatur",
+            "ident": "Temperature",
+            "wert": 6.73,
+            "formatiert": "6,7 °C",
+            "geaendert": 1798480732
+        },
+        "22116": {
+            "name": "Luftfeuchtigkeit #11",
+            "ident": "HourlyForecastHumidity_10",
+            "wert": 83,
+            "formatiert": "83 %",
+            "geaendert": 1798480732
+        },
+        "23048": {
+            "name": "Beginn des Vorhersage-Zeitraumes #3",
+            "ident": "HourlyForecastBegin_02",
+            "wert": 1798502400,
+            "formatiert": "29.12.2026 01:00:00",
+            "geaendert": 1798480732
+        },
+        "23344": {
+            "name": "Luftdruck #4",
+            "ident": "HourlyForecastPressure_03",
+            "wert": 1000,
+            "formatiert": "1000 mbar",
+            "geaendert": 1798480732
+        },
+        "23434": {
+            "name": "Schneefall #3",
+            "ident": "HourlyForecastSnow_3h_02",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "23735": {
+            "name": "maximale Temperatur #14",
+            "ident": "HourlyForecastTemperatureMax_13",
+            "wert": 9.47,
+            "formatiert": "9,5 °C",
+            "geaendert": 1798480732
+        },
+        "23935": {
+            "name": "Windgeschwindigkeit #7",
+            "ident": "HourlyForecastWindSpeed_06",
+            "wert": 28,
+            "formatiert": "28,0 km/h",
+            "geaendert": 1798480732
+        },
+        "24007": {
+            "name": "maximale Temperatur #4",
+            "ident": "HourlyForecastTemperatureMax_03",
+            "wert": 7.51,
+            "formatiert": "7,5 °C",
+            "geaendert": 1798480732
+        },
+        "24746": {
+            "name": "Wetterbedingungen #14",
+            "ident": "HourlyForecastConditions_13",
+            "wert": "Bedeckt",
+            "formatiert": "Bedeckt",
+            "geaendert": 1798480732
+        },
+        "24804": {
+            "name": "Windgeschwindigkeit #10",
+            "ident": "HourlyForecastWindSpeed_09",
+            "wert": 21,
+            "formatiert": "21,0 km/h",
+            "geaendert": 1798480732
+        },
+        "24806": {
+            "name": "Wetterbedingung-Symbol #3",
+            "ident": "HourlyForecastConditionIcon_02",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "24884": {
+            "name": "Beginn des Vorhersage-Zeitraumes #14",
+            "ident": "HourlyForecastBegin_13",
+            "wert": 1798621200,
+            "formatiert": "30.12.2026 10:00:00",
+            "geaendert": 1798480732
+        },
+        "25115": {
+            "name": "Luftdruck",
+            "ident": "Pressure",
+            "wert": 1016,
+            "formatiert": "1016 mbar",
+            "geaendert": 1798480732
+        },
+        "25327": {
+            "name": "Luftfeuchtigkeit #15",
+            "ident": "HourlyForecastHumidity_14",
+            "wert": 76,
+            "formatiert": "76 %",
+            "geaendert": 1798480732
+        },
+        "25725": {
+            "name": "Luftdruck #3",
+            "ident": "HourlyForecastPressure_02",
+            "wert": 1000,
+            "formatiert": "1000 mbar",
+            "geaendert": 1798480732
+        },
+        "25739": {
+            "name": "Luftdruck #13",
+            "ident": "HourlyForecastPressure_12",
+            "wert": 991,
+            "formatiert": "991 mbar",
+            "geaendert": 1798480732
+        },
+        "25943": {
+            "name": "Schneefall #7",
+            "ident": "HourlyForecastSnow_3h_06",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "26360": {
+            "name": "Wetterbedingung-Symbol #1",
+            "ident": "HourlyForecastConditionIcon_00",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "26390": {
+            "name": "Luftfeuchtigkeit #3",
+            "ident": "HourlyForecastHumidity_02",
+            "wert": 84,
+            "formatiert": "84 %",
+            "geaendert": 1798480732
+        },
+        "26734": {
+            "name": "Wetterbedingungen #10",
+            "ident": "HourlyForecastConditions_09",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "26927": {
+            "name": "Wetterbedingung-Symbol #4",
+            "ident": "HourlyForecastConditionIcon_03",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "27928": {
+            "name": "Wetterbedingung-Id #4",
+            "ident": "HourlyForecastConditionId_03",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "28088": {
+            "name": "Schneefall #4",
+            "ident": "HourlyForecastSnow_3h_03",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "28231": {
+            "name": "Luftfeuchtigkeit #8",
+            "ident": "HourlyForecastHumidity_07",
+            "wert": 78,
+            "formatiert": "78 %",
+            "geaendert": 1798480732
+        },
+        "29017": {
+            "name": "maximale Temperatur #10",
+            "ident": "HourlyForecastTemperatureMax_09",
+            "wert": 7.46,
+            "formatiert": "7,5 °C",
+            "geaendert": 1798480732
+        },
+        "29301": {
+            "name": "Beginn des Vorhersage-Zeitraumes #6",
+            "ident": "HourlyForecastBegin_05",
+            "wert": 1798534800,
+            "formatiert": "29.12.2026 10:00:00",
+            "geaendert": 1798480732
+        },
+        "29444": {
+            "name": "Wetterbedingung-Symbol #7",
+            "ident": "HourlyForecastConditionIcon_06",
+            "wert": "10d",
+            "formatiert": "10d",
+            "geaendert": 1798480732
+        },
+        "29462": {
+            "name": "Beginn des Vorhersage-Zeitraumes #10",
+            "ident": "HourlyForecastBegin_09",
+            "wert": 1798578000,
+            "formatiert": "29.12.2026 22:00:00",
+            "geaendert": 1798480732
+        },
+        "29702": {
+            "name": "Wetterbedingungen #5",
+            "ident": "HourlyForecastConditions_04",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "29718": {
+            "name": "Wetterbedingung-Symbol #16",
+            "ident": "HourlyForecastConditionIcon_15",
+            "wert": "10d",
+            "formatiert": "10d",
+            "geaendert": 1798480732
+        },
+        "29773": {
+            "name": "Regenmenge #1",
+            "ident": "HourlyForecastRain_3h_00",
+            "wert": 0.69,
+            "formatiert": "0,7 mm",
+            "geaendert": 1798480732
+        },
+        "30162": {
+            "name": "Beginn des Vorhersage-Zeitraumes #5",
+            "ident": "HourlyForecastBegin_04",
+            "wert": 1798524000,
+            "formatiert": "29.12.2026 07:00:00",
+            "geaendert": 1798480732
+        },
+        "30473": {
+            "name": "Luftfeuchtigkeit",
+            "ident": "Humidity",
+            "wert": 85,
+            "formatiert": "85 %",
+            "geaendert": 1798480732
+        },
+        "30703": {
+            "name": "Regenmenge #16",
+            "ident": "HourlyForecastRain_3h_15",
+            "wert": 0.27,
+            "formatiert": "0,3 mm",
+            "geaendert": 1798480732
+        },
+        "30891": {
+            "name": "Beginn des Vorhersage-Zeitraumes #4",
+            "ident": "HourlyForecastBegin_03",
+            "wert": 1798513200,
+            "formatiert": "29.12.2026 04:00:00",
+            "geaendert": 1798480732
+        },
+        "31056": {
+            "name": "Wetterbedingung-Id #11",
+            "ident": "HourlyForecastConditionId_10",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "31540": {
+            "name": "maximale Temperatur #15",
+            "ident": "HourlyForecastTemperatureMax_14",
+            "wert": 10.48,
+            "formatiert": "10,5 °C",
+            "geaendert": 1798480732
+        },
+        "31680": {
+            "name": "Schneefall #11",
+            "ident": "HourlyForecastSnow_3h_10",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "31791": {
+            "name": "Luftfeuchtigkeit #1",
+            "ident": "HourlyForecastHumidity_00",
+            "wert": 85,
+            "formatiert": "85 %",
+            "geaendert": 1798480732
+        },
+        "32099": {
+            "name": "Luftfeuchtigkeit #9",
+            "ident": "HourlyForecastHumidity_08",
+            "wert": 82,
+            "formatiert": "82 %",
+            "geaendert": 1798480732
+        },
+        "32204": {
+            "name": "Wetterbedingungen #11",
+            "ident": "HourlyForecastConditions_10",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "32235": {
+            "name": "Windgeschwindigkeit #15",
+            "ident": "HourlyForecastWindSpeed_14",
+            "wert": 21,
+            "formatiert": "21,0 km/h",
+            "geaendert": 1798480732
+        },
+        "32518": {
+            "name": "Wetterbedingung-Symbol",
+            "ident": "ConditionIcon",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "32627": {
+            "name": "maximale Temperatur #3",
+            "ident": "HourlyForecastTemperatureMax_02",
+            "wert": 7.08,
+            "formatiert": "7,1 °C",
+            "geaendert": 1798480732
+        },
+        "32659": {
+            "name": "Wetterbedingung-Id #7",
+            "ident": "HourlyForecastConditionId_06",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "33159": {
+            "name": "Luftdruck #7",
+            "ident": "HourlyForecastPressure_06",
+            "wert": 998,
+            "formatiert": "998 mbar",
+            "geaendert": 1798480732
+        },
+        "33469": {
+            "name": "minimale Temperatur #4",
+            "ident": "HourlyForecastTemperatureMin_03",
+            "wert": 7.51,
+            "formatiert": "7,5 °C",
+            "geaendert": 1798480732
+        },
+        "33488": {
+            "name": "minimale Temperatur #12",
+            "ident": "HourlyForecastTemperatureMin_11",
+            "wert": 8.36,
+            "formatiert": "8,4 °C",
+            "geaendert": 1798480732
+        },
+        "33978": {
+            "name": "Schneefall #10",
+            "ident": "HourlyForecastSnow_3h_09",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "34352": {
+            "name": "Wetterbedingung-Symbol #9",
+            "ident": "HourlyForecastConditionIcon_08",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "34477": {
+            "name": "Wetterbedingungen #15",
+            "ident": "HourlyForecastConditions_14",
+            "wert": "Bedeckt",
+            "formatiert": "Bedeckt",
+            "geaendert": 1798480732
+        },
+        "34750": {
+            "name": "Wetterbedingung-Id #8",
+            "ident": "HourlyForecastConditionId_07",
+            "wert": "804",
+            "formatiert": "804",
+            "geaendert": 1798480732
+        },
+        "34890": {
+            "name": "Wetterbedingung-Id #6",
+            "ident": "HourlyForecastConditionId_05",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "35046": {
+            "name": "Luftfeuchtigkeit #6",
+            "ident": "HourlyForecastHumidity_05",
+            "wert": 88,
+            "formatiert": "88 %",
+            "geaendert": 1798480732
+        },
+        "35755": {
+            "name": "Schneefall #16",
+            "ident": "HourlyForecastSnow_3h_15",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "35761": {
+            "name": "maximale Temperatur #11",
+            "ident": "HourlyForecastTemperatureMax_10",
+            "wert": 8,
+            "formatiert": "8,0 °C",
+            "geaendert": 1798480732
+        },
+        "35861": {
+            "name": "Luftdruck #15",
+            "ident": "HourlyForecastPressure_14",
+            "wert": 988,
+            "formatiert": "988 mbar",
+            "geaendert": 1798480732
+        },
+        "35990": {
+            "name": "Luftdruck #2",
+            "ident": "HourlyForecastPressure_01",
+            "wert": 1000,
+            "formatiert": "1000 mbar",
+            "geaendert": 1798480732
+        },
+        "36365": {
+            "name": "Wetterbedingung-Id",
+            "ident": "ConditionId",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "36406": {
+            "name": "Luftdruck #5",
+            "ident": "HourlyForecastPressure_04",
+            "wert": 999,
+            "formatiert": "999 mbar",
+            "geaendert": 1798480732
+        },
+        "36411": {
+            "name": "Wetterbedingung-Symbol #8",
+            "ident": "HourlyForecastConditionIcon_07",
+            "wert": "04d",
+            "formatiert": "04d",
+            "geaendert": 1798480732
+        },
+        "36590": {
+            "name": "Schneefall #2",
+            "ident": "HourlyForecastSnow_3h_01",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "36611": {
+            "name": "Schneefall #5",
+            "ident": "HourlyForecastSnow_3h_04",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "37856": {
+            "name": "Wetterbedingung-Symbol #6",
+            "ident": "HourlyForecastConditionIcon_05",
+            "wert": "10d",
+            "formatiert": "10d",
+            "geaendert": 1798480732
+        },
+        "38139": {
+            "name": "Windgeschwindigkeit #14",
+            "ident": "HourlyForecastWindSpeed_13",
+            "wert": 20,
+            "formatiert": "20,0 km/h",
+            "geaendert": 1798480732
+        },
+        "38304": {
+            "name": "maximale Temperatur #5",
+            "ident": "HourlyForecastTemperatureMax_04",
+            "wert": 6.78,
+            "formatiert": "6,8 °C",
+            "geaendert": 1798480732
+        },
+        "38769": {
+            "name": "Wetterbedingung-Id #13",
+            "ident": "HourlyForecastConditionId_12",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "38843": {
+            "name": "Regenmenge #2",
+            "ident": "HourlyForecastRain_3h_01",
+            "wert": 0.51,
+            "formatiert": "0,5 mm",
+            "geaendert": 1798480732
+        },
+        "39644": {
+            "name": "minimale Temperatur #6",
+            "ident": "HourlyForecastTemperatureMin_05",
+            "wert": 7.34,
+            "formatiert": "7,3 °C",
+            "geaendert": 1798480732
+        },
+        "39913": {
+            "name": "Luftdruck #10",
+            "ident": "HourlyForecastPressure_09",
+            "wert": 996,
+            "formatiert": "996 mbar",
+            "geaendert": 1798480732
+        },
+        "40175": {
+            "name": "Regenmenge #4",
+            "ident": "HourlyForecastRain_3h_03",
+            "wert": 0.15,
+            "formatiert": "0,1 mm",
+            "geaendert": 1798480732
+        },
+        "40660": {
+            "name": "Wetterbedingungen #1",
+            "ident": "HourlyForecastConditions_00",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "40926": {
+            "name": "minimale Temperatur #16",
+            "ident": "HourlyForecastTemperatureMin_15",
+            "wert": 9.36,
+            "formatiert": "9,4 °C",
+            "geaendert": 1798480732
+        },
+        "41281": {
+            "name": "Wetterbedingungen #9",
+            "ident": "HourlyForecastConditions_08",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "41600": {
+            "name": "maximale Temperatur #16",
+            "ident": "HourlyForecastTemperatureMax_15",
+            "wert": 9.36,
+            "formatiert": "9,4 °C",
+            "geaendert": 1798480732
+        },
+        "42393": {
+            "name": "Luftdruck #1",
+            "ident": "HourlyForecastPressure_00",
+            "wert": 998,
+            "formatiert": "998 mbar",
+            "geaendert": 1798480732
+        },
+        "42395": {
+            "name": "Wetterbedingungen #13",
+            "ident": "HourlyForecastConditions_12",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "42677": {
+            "name": "Beginn des Vorhersage-Zeitraumes #11",
+            "ident": "HourlyForecastBegin_10",
+            "wert": 1798588800,
+            "formatiert": "30.12.2026 01:00:00",
+            "geaendert": 1798480732
+        },
+        "42804": {
+            "name": "Schneefall #1",
+            "ident": "HourlyForecastSnow_3h_00",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "42932": {
+            "name": "Beginn des Vorhersage-Zeitraumes #15",
+            "ident": "HourlyForecastBegin_14",
+            "wert": 1798632000,
+            "formatiert": "30.12.2026 13:00:00",
+            "geaendert": 1798480732
+        },
+        "43815": {
+            "name": "Wetterbedingungen #6",
+            "ident": "HourlyForecastConditions_05",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "44020": {
+            "name": "Regenmenge #13",
+            "ident": "HourlyForecastRain_3h_12",
+            "wert": 0.32,
+            "formatiert": "0,3 mm",
+            "geaendert": 1798480732
+        },
+        "44401": {
+            "name": "Windgeschwindigkeit #5",
+            "ident": "HourlyForecastWindSpeed_04",
+            "wert": 20,
+            "formatiert": "20,0 km/h",
+            "geaendert": 1798480732
+        },
+        "44549": {
+            "name": "Regenmenge #12",
+            "ident": "HourlyForecastRain_3h_11",
+            "wert": 0.45,
+            "formatiert": "0,5 mm",
+            "geaendert": 1798480732
+        },
+        "44583": {
+            "name": "Luftfeuchtigkeit #14",
+            "ident": "HourlyForecastHumidity_13",
+            "wert": 81,
+            "formatiert": "81 %",
+            "geaendert": 1798480732
+        },
+        "44863": {
+            "name": "Wetterbedingung-Id #1",
+            "ident": "HourlyForecastConditionId_00",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "44918": {
+            "name": "Wetterbedingung-Id #2",
+            "ident": "HourlyForecastConditionId_01",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "45104": {
+            "name": "minimale Temperatur #3",
+            "ident": "HourlyForecastTemperatureMin_02",
+            "wert": 6.96,
+            "formatiert": "7,0 °C",
+            "geaendert": 1798480732
+        },
+        "45590": {
+            "name": "Luftfeuchtigkeit #10",
+            "ident": "HourlyForecastHumidity_09",
+            "wert": 82,
+            "formatiert": "82 %",
+            "geaendert": 1798480732
+        },
+        "45683": {
+            "name": "Luftdruck #14",
+            "ident": "HourlyForecastPressure_13",
+            "wert": 990,
+            "formatiert": "990 mbar",
+            "geaendert": 1798480732
+        },
+        "46396": {
+            "name": "Windgeschwindigkeit #4",
+            "ident": "HourlyForecastWindSpeed_03",
+            "wert": 22,
+            "formatiert": "22,0 km/h",
+            "geaendert": 1798480732
+        },
+        "46765": {
+            "name": "Wetterbedingung-Symbol #10",
+            "ident": "HourlyForecastConditionIcon_09",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "46883": {
+            "name": "Regenmenge #14",
+            "ident": "HourlyForecastRain_3h_13",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "46954": {
+            "name": "Wetterbedingung-Id #16",
+            "ident": "HourlyForecastConditionId_15",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "47052": {
+            "name": "minimale Temperatur #9",
+            "ident": "HourlyForecastTemperatureMin_08",
+            "wert": 7.22,
+            "formatiert": "7,2 °C",
+            "geaendert": 1798480732
+        },
+        "47845": {
+            "name": "Windgeschwindigkeit #9",
+            "ident": "HourlyForecastWindSpeed_08",
+            "wert": 20,
+            "formatiert": "20,0 km/h",
+            "geaendert": 1798480732
+        },
+        "48100": {
+            "name": "Windgeschwindigkeit #12",
+            "ident": "HourlyForecastWindSpeed_11",
+            "wert": 23,
+            "formatiert": "23,0 km/h",
+            "geaendert": 1798480732
+        },
+        "48325": {
+            "name": "Luftdruck #16",
+            "ident": "HourlyForecastPressure_15",
+            "wert": 985,
+            "formatiert": "985 mbar",
+            "geaendert": 1798480732
+        },
+        "48604": {
+            "name": "Wetterbedingungen",
+            "ident": "Conditions",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "48728": {
+            "name": "minimale Temperatur #8",
+            "ident": "HourlyForecastTemperatureMin_07",
+            "wert": 7,
+            "formatiert": "7,0 °C",
+            "geaendert": 1798480732
+        },
+        "49098": {
+            "name": "Wetterbedingung-Symbol #5",
+            "ident": "HourlyForecastConditionIcon_04",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "49113": {
+            "name": "Luftdruck #9",
+            "ident": "HourlyForecastPressure_08",
+            "wert": 997,
+            "formatiert": "997 mbar",
+            "geaendert": 1798480732
+        },
+        "49139": {
+            "name": "Wetterbedingung-Id #14",
+            "ident": "HourlyForecastConditionId_13",
+            "wert": "804",
+            "formatiert": "804",
+            "geaendert": 1798480732
+        },
+        "49180": {
+            "name": "Wetterbedingung-Id #12",
+            "ident": "HourlyForecastConditionId_11",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "49347": {
+            "name": "Wetterbedingung-Id #15",
+            "ident": "HourlyForecastConditionId_14",
+            "wert": "804",
+            "formatiert": "804",
+            "geaendert": 1798480732
+        },
+        "49373": {
+            "name": "Schneefall #14",
+            "ident": "HourlyForecastSnow_3h_13",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "49446": {
+            "name": "Schneefall #6",
+            "ident": "HourlyForecastSnow_3h_05",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "49913": {
+            "name": "Wetterbedingung-Symbol #12",
+            "ident": "HourlyForecastConditionIcon_11",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "50023": {
+            "name": "Regenmenge #11",
+            "ident": "HourlyForecastRain_3h_10",
+            "wert": 0.14,
+            "formatiert": "0,1 mm",
+            "geaendert": 1798480732
+        },
+        "50183": {
+            "name": "Beginn des Vorhersage-Zeitraumes #12",
+            "ident": "HourlyForecastBegin_11",
+            "wert": 1798599600,
+            "formatiert": "30.12.2026 04:00:00",
+            "geaendert": 1798480732
+        },
+        "50605": {
+            "name": "Wetterbedingung-Symbol #11",
+            "ident": "HourlyForecastConditionIcon_10",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "50623": {
+            "name": "Regenmenge #15",
+            "ident": "HourlyForecastRain_3h_14",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "50804": {
+            "name": "Schneefall der letzten drei Stunden",
+            "ident": "Snow_3h",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "52011": {
+            "name": "minimale Temperatur #11",
+            "ident": "HourlyForecastTemperatureMin_10",
+            "wert": 8,
+            "formatiert": "8,0 °C",
+            "geaendert": 1798480732
+        },
+        "52714": {
+            "name": "Windgeschwindigkeit #13",
+            "ident": "HourlyForecastWindSpeed_12",
+            "wert": 23,
+            "formatiert": "23,0 km/h",
+            "geaendert": 1798480732
+        },
+        "52798": {
+            "name": "Wetterbedingungen #7",
+            "ident": "HourlyForecastConditions_06",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "53534": {
+            "name": "maximale Temperatur #9",
+            "ident": "HourlyForecastTemperatureMax_08",
+            "wert": 7.22,
+            "formatiert": "7,2 °C",
+            "geaendert": 1798480732
+        },
+        "53607": {
+            "name": "Beginn des Vorhersage-Zeitraumes #1",
+            "ident": "HourlyForecastBegin_00",
+            "wert": 1798480800,
+            "formatiert": "28.12.2026 19:00:00",
+            "geaendert": 1798480732
+        },
+        "53696": {
+            "name": "Windgeschwindigkeit #6",
+            "ident": "HourlyForecastWindSpeed_05",
+            "wert": 24,
+            "formatiert": "24,0 km/h",
+            "geaendert": 1798480732
+        },
+        "54251": {
+            "name": "Windgeschwindigkeit",
+            "ident": "WindSpeed",
+            "wert": 12,
+            "formatiert": "12,0 km/h",
+            "geaendert": 1798480732
+        },
+        "54411": {
+            "name": "Wetterbedingungen #8",
+            "ident": "HourlyForecastConditions_07",
+            "wert": "Bedeckt",
+            "formatiert": "Bedeckt",
+            "geaendert": 1798480732
+        },
+        "54790": {
+            "name": "Beginn des Vorhersage-Zeitraumes #8",
+            "ident": "HourlyForecastBegin_07",
+            "wert": 1798556400,
+            "formatiert": "29.12.2026 16:00:00",
+            "geaendert": 1798480732
+        },
+        "54801": {
+            "name": "Regenmenge #7",
+            "ident": "HourlyForecastRain_3h_06",
+            "wert": 0.22,
+            "formatiert": "0,2 mm",
+            "geaendert": 1798480732
+        },
+        "54853": {
+            "name": "Wetterbedingungen #4",
+            "ident": "HourlyForecastConditions_03",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "55105": {
+            "name": "maximale Temperatur #13",
+            "ident": "HourlyForecastTemperatureMax_12",
+            "wert": 8.9,
+            "formatiert": "8,9 °C",
+            "geaendert": 1798480732
+        },
+        "55531": {
+            "name": "Windgeschwindigkeit #1",
+            "ident": "HourlyForecastWindSpeed_00",
+            "wert": 20,
+            "formatiert": "20,0 km/h",
+            "geaendert": 1798480732
+        },
+        "55771": {
+            "name": "Wetterbedingung-Id #9",
+            "ident": "HourlyForecastConditionId_08",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "56095": {
+            "name": "Schneefall #12",
+            "ident": "HourlyForecastSnow_3h_11",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "56657": {
+            "name": "Beginn des Vorhersage-Zeitraumes #16",
+            "ident": "HourlyForecastBegin_15",
+            "wert": 1798642800,
+            "formatiert": "30.12.2026 16:00:00",
+            "geaendert": 1798480732
+        },
+        "57188": {
+            "name": "maximale Temperatur #7",
+            "ident": "HourlyForecastTemperatureMax_06",
+            "wert": 7.34,
+            "formatiert": "7,3 °C",
+            "geaendert": 1798480732
+        },
+        "58251": {
+            "name": "minimale Temperatur #15",
+            "ident": "HourlyForecastTemperatureMin_14",
+            "wert": 10.48,
+            "formatiert": "10,5 °C",
+            "geaendert": 1798480732
+        },
+        "58357": {
+            "name": "Wetterbedingung-Symbol #2",
+            "ident": "HourlyForecastConditionIcon_01",
+            "wert": "10n",
+            "formatiert": "10n",
+            "geaendert": 1798480732
+        },
+        "58372": {
+            "name": "maximale Temperatur #6",
+            "ident": "HourlyForecastTemperatureMax_05",
+            "wert": 7.34,
+            "formatiert": "7,3 °C",
+            "geaendert": 1798480732
+        },
+        "58498": {
+            "name": "Luftfeuchtigkeit #4",
+            "ident": "HourlyForecastHumidity_03",
+            "wert": 85,
+            "formatiert": "85 %",
+            "geaendert": 1798480732
+        },
+        "58688": {
+            "name": "Regenmenge #8",
+            "ident": "HourlyForecastRain_3h_07",
+            "wert": 0,
+            "formatiert": "0,0 mm",
+            "geaendert": 1798480732
+        },
+        "58921": {
+            "name": "Wetterbedingung-Symbol #15",
+            "ident": "HourlyForecastConditionIcon_14",
+            "wert": "04d",
+            "formatiert": "04d",
+            "geaendert": 1798480732
+        },
+        "58995": {
+            "name": "Wetterbedingungen #12",
+            "ident": "HourlyForecastConditions_11",
+            "wert": "Leichter Regen",
+            "formatiert": "Leichter Regen",
+            "geaendert": 1798480732
+        },
+        "59322": {
+            "name": "Wetterbedingung-Id #5",
+            "ident": "HourlyForecastConditionId_04",
+            "wert": "500",
+            "formatiert": "500",
+            "geaendert": 1798480732
+        },
+        "59754": {
+            "name": "Beginn des Vorhersage-Zeitraumes #2",
+            "ident": "HourlyForecastBegin_01",
+            "wert": 1798491600,
+            "formatiert": "28.12.2026 22:00:00",
+            "geaendert": 1798480732
+        },
+        "59857": {
+            "name": "letzte Messung",
+            "ident": "LastMeasurement",
+            "wert": 1798480131,
+            "formatiert": "28.12.2026 18:48:51",
+            "geaendert": 1798480732
+        }
+    }
+}

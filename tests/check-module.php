@@ -790,17 +790,17 @@ pruefe(!in_array('RoomChoice', $spalten, true), 'keine Spalte RoomChoice: ' . im
 $oben = $formular['elements'];
 $bereiche = array_values(array_filter($oben, static fn (array $e): bool => ($e['type'] ?? '') === 'ExpansionPanel'));
 $inhalt = array_map(static fn (array $b): array => array_values(array_filter(array_column($b['items'], 'name'))), $bereiche);
-pruefe(count($bereiche) === 6 && $inhalt[0] === ['Accesses', 'DefaultRoomsUnknown', 'ConnectHeading', 'PanelClaude', 'PanelHA', 'PanelOther'] && $inhalt[1] === ['Rooms'] && $inhalt[2] === ['RoomsMissing', 'Devices'] && $inhalt[3] === ['Scenes'] && in_array('Sources', array_column(flach($bereiche[4]['items']), 'name'), true) && in_array('Problems', array_column(flach($bereiche[5]['items']), 'name'), true), 'sechs Bereiche in dieser Reihenfolge, zuletzt „Was nicht geklappt hat“: ' . json_encode($inhalt));
+pruefe(count($bereiche) === 7 && $inhalt[0] === ['Accesses', 'DefaultRoomsUnknown', 'ConnectHeading', 'PanelClaude', 'PanelHA', 'PanelOther'] && $inhalt[1] === ['Rooms'] && $inhalt[2] === ['RoomsMissing', 'Devices'] && $inhalt[3] === ['Scenes'] && in_array('Sources', array_column(flach($bereiche[4]['items']), 'name'), true) && $inhalt[5] === ['WeatherInstanceID'] && in_array('Problems', array_column(flach($bereiche[6]['items']), 'name'), true), 'sieben Bereiche in dieser Reihenfolge, zuletzt „Was nicht geklappt hat“: ' . json_encode($inhalt));
 pruefe(array_values(array_filter(array_column(array_filter($oben, static fn (array $e): bool => ($e['type'] ?? '') !== 'ExpansionPanel'), 'name'))) === [], 'oben steht außer den Bereichen nur Erklärtext, kein Feld: ' . json_encode(array_column($oben, 'name')));
 // Burkhard, 10.10.2026: einheitlich zugeklappt, und jeder Bereich merkt sich seinen Zustand
 $zustand = static fn (): array => array_map(static fn (array $b): bool => ($b['expanded'] ?? false) === true, array_values(array_filter(json_decode($m->GetConfigurationForm(), true)['elements'], static fn (array $e): bool => ($e['type'] ?? '') === 'ExpansionPanel')));
-pruefe($zustand() === [false, false, false, false, false, false], 'anfangs sind alle Bereiche zu, auch mit leerer Liste: ' . json_encode($zustand()));
-pruefe(array_map(static fn (array $b): string => $b['onClick'] ?? '', $bereiche) === array_map(static fn (string $n): string => "HAGT_UITogglePanel(\$id, '$n');", ['PanelAccesses', 'PanelRooms', 'PanelDevices', 'PanelScenes', 'PanelBalance', 'PanelTrouble']), 'jeder Bereich meldet das Auf- und Zuklappen: ' . json_encode(array_column($bereiche, 'onClick')));
+pruefe($zustand() === [false, false, false, false, false, false, false], 'anfangs sind alle Bereiche zu, auch mit leerer Liste: ' . json_encode($zustand()));
+pruefe(array_map(static fn (array $b): string => $b['onClick'] ?? '', $bereiche) === array_map(static fn (string $n): string => "HAGT_UITogglePanel(\$id, '$n');", ['PanelAccesses', 'PanelRooms', 'PanelDevices', 'PanelScenes', 'PanelBalance', 'PanelWeather', 'PanelTrouble']), 'jeder Bereich meldet das Auf- und Zuklappen: ' . json_encode(array_column($bereiche, 'onClick')));
 oderNull(static fn () => $m->UITogglePanel('PanelDevices'));
-pruefe($zustand() === [false, false, true, false, false, false], 'nach dem Aufklappen bleibt „Geräte“ beim nächsten Öffnen auf: ' . json_encode($zustand()));
+pruefe($zustand() === [false, false, true, false, false, false, false], 'nach dem Aufklappen bleibt „Geräte“ beim nächsten Öffnen auf: ' . json_encode($zustand()));
 oderNull(static fn () => $m->UITogglePanel('PanelDevices'));
 oderNull(static fn () => $m->UITogglePanel('Unbekannt'));
-pruefe($zustand() === [false, false, false, false, false, false], 'nach dem Zuklappen wieder zu, ein unbekannter Name ändert nichts: ' . json_encode($zustand()));
+pruefe($zustand() === [false, false, false, false, false, false, false], 'nach dem Zuklappen wieder zu, ein unbekannter Name ändert nichts: ' . json_encode($zustand()));
 
 // Unterbereiche in „Endpunkt und Zugänge“: je Assistent ein aufklappbarer Bereich, der sich seinen Zustand merkt
 $unter = array_column(array_values(array_filter($bereiche[0]['items'], static fn (array $e): bool => ($e['type'] ?? '') === 'ExpansionPanel')), null, 'name');
@@ -4777,6 +4777,66 @@ foreach (['EINRICHTUNG.md' => ['SlatsVariableID', 'Lamellen'], 'EINRICHTUNG.en.m
         pruefe(str_contains((string)file_get_contents(dirname(__DIR__) . '/' . $lamellenDatei), $muss), $lamellenDatei . ' nennt ' . $muss);
     }
 }
+// Wettervorhersage (B21, 28.12.2026), Teil 1: Auswahl der Instanz, Export, Referenz und Selbsttest. Den Leser prüft
+// check-wettervorhersage.php an demselben Mitschnitt. Die Wetterinstanz ist nachgebaut, Idents und Werte sind echt.
+final class WetterInstanz extends IPSModuleStrict
+{
+}
+$wetterMitschnitt = json_decode((string)file_get_contents(__DIR__ . '/fixtures/nuc_2026-12-28_wetter.json'), true, 512, JSON_THROW_ON_ERROR);
+$wetterInstanz = static function (string $modul, string $name): int {
+    $id = IPS\ObjectManager::registerObject(1 /* Instance */);
+    IPS\InstanceManager::createInstance($id, ['ModuleID' => $modul, 'ModuleName' => $name, 'ModuleType' => 3, 'Class' => WetterInstanz::class]);
+    IPS_SetName($id, $name);
+    return $id;
+};
+$wetterFeld = array_values(array_filter(flach($formular['elements']), static fn (array $e): bool => ($e['name'] ?? '') === 'WeatherInstanceID'))[0] ?? [];
+pruefe(($wetterFeld['type'] ?? '') === 'SelectInstance' && ($wetterFeld['validModules'] ?? null) === [$wetterMitschnitt['modul']], 'das Formular wählt eine Instanz von OpenWeatherData: ' . json_encode($wetterFeld));
+pruefe(($uebersetzt['Weather forecast'] ?? '') === 'Wettervorhersage' && ($uebersetzt['Weather instance'] ?? '') === 'Wetterinstanz', 'Bereich und Feld sind übersetzt');
+pruefe(!str_contains($m->RunSelfTest(), 'weather'), 'ohne Wetterinstanz sagt der Selbsttest nichts dazu (schon vorher richtig)');
+$wetterSetzen = static function (int $wert) use ($iid): void {
+    try {
+        IPS_SetProperty($iid, 'WeatherInstanceID', $wert);
+    } catch (Throwable) {
+    }
+    IPS_ApplyChanges($iid);
+};
+$wetter = $wetterInstanz($wetterMitschnitt['modul'], 'Wetterdienst');
+$wetterSetzen($wetter);
+pruefe(array_key_exists('WeatherInstanceID', json_decode($m->ExportConfiguration(), true)), 'der Export nennt die Wetterinstanz');
+pruefe(in_array($wetter, $m->GetReferenceList(), true), 'die Wetterinstanz ist als Referenz gemeldet: ' . json_encode($m->GetReferenceList()));
+pruefe(IPS_GetInstance($iid)['InstanceStatus'] === IS_ACTIVE, 'die Instanz bleibt aktiv');
+pruefe(str_contains($m->RunSelfTest(), 'Note: the weather instance Wetterdienst (#' . $wetter . ') holds no forecast'), 'Selbsttest: Instanz ohne Vorhersage: ' . $m->RunSelfTest());
+// Der Mitschnitt, um ganze Tage in die Vergangenheit geschoben, dann so, dass sein erster Abschnitt gerade läuft
+$wetterIds = [];
+foreach ($wetterMitschnitt['variablen'] as $eintrag) {
+    $wetterIds[$eintrag['ident']] = variable(is_string($eintrag['wert']) ? VARIABLETYPE_STRING : VARIABLETYPE_FLOAT, is_string($eintrag['wert']) ? $eintrag['wert'] : (float)$eintrag['wert']);
+    IPS_SetParent($wetterIds[$eintrag['ident']], $wetter);
+    IPS_SetIdent($wetterIds[$eintrag['ident']], $eintrag['ident']);
+}
+$wetterStellen = static function (int $erster) use ($wetterIds): void {
+    for ($i = 0; $i < 16; $i++) {
+        SetValue($wetterIds[sprintf('HourlyForecastBegin_%02d', $i)], (float)($erster + $i * 10800));
+    }
+};
+$wetterErster = time() - time() % 3600 - 10 * 86400;
+$wetterStellen($wetterErster);
+pruefe(str_contains($m->RunSelfTest(), 'Note: the weather instance Wetterdienst (#' . $wetter . ') holds no coming forecast, its last one ended ' . date('Y-m-d H:i', $wetterErster + 15 * 10800)), 'Selbsttest: abgelaufene Vorhersage: ' . $m->RunSelfTest());
+$wetterStellen(time() - time() % 3600 + 3600);
+pruefe(!str_contains($m->RunSelfTest(), 'the weather instance'), 'Selbsttest: mit laufender Vorhersage kein Hinweis (schon vorher richtig): ' . $m->RunSelfTest());
+$wetterListe = oderNull(static fn () => \Closure::bind(fn () => $this->weatherSlots(), $m, HomeAgent::class)());
+pruefe(count($wetterListe ?? []) === 16 && ($wetterListe[0]['rain'] ?? null) === 0.69 && ($wetterListe[15]['text'] ?? null) === 'Leichter Regen', 'das Modul liest die Abschnitte der Instanz: ' . json_encode($wetterListe[0] ?? $wetterListe));
+// Ein anderes Modul (per Skript eingetragen) und eine gelöschte Instanz wirken nicht, gesperrt wird nichts
+$fremd = $wetterInstanz('{11111111-2222-3333-4444-555555555555}', 'Fremd');
+foreach ([$fremd => 'ein anderes Modul', 69997 => 'eine gelöschte Instanz'] as $wetterFalsch => $wetterFall) {
+    $wetterSetzen($wetterFalsch);
+    pruefe(str_contains($m->RunSelfTest(), 'Note: the weather instance #' . $wetterFalsch . ' does not exist or is not a supported weather module') && !in_array($wetterFalsch, $m->GetReferenceList(), true)
+        && IPS_GetInstance($iid)['InstanceStatus'] === IS_ACTIVE, $wetterFall . ' wirkt nicht: ' . $m->RunSelfTest());
+}
+foreach ([0, 1] as $wetterLeer) {
+    $wetterSetzen($wetterLeer);
+    pruefe(!str_contains($m->RunSelfTest(), 'weather'), $wetterLeer . ' heißt nicht gesetzt (schon vorher richtig)');
+}
+$wetterSetzen(0);
 IPS_SetProperty($iid, 'Devices', '[]');
 IPS_ApplyChanges($iid);
 

@@ -603,6 +603,18 @@ final class FakeBackend implements DeviceBackend
     /** Uhrzeit der Anlage: die des Mitschnitts, wenn der Test sie setzt. */
     public ?int $jetzt = null;
 
+    /** @var array<int, list<int>> Instanz => ihre Variablen, vom Test gesetzt; die Idents stehen im Mitschnitt */
+    public array $instanzen = [];
+
+    public function identValues(int $instanceId): array
+    {
+        $values = [];
+        foreach ($this->instanzen[$instanceId] ?? [] as $id) {
+            $values[$this->variables[$id]['ident']] = $this->variables[$id]['wert'];
+        }
+        return $values;
+    }
+
     /** @var array<int, string> Inhalt der Bilder als Bytes, vom Test gesetzt */
     public array $bilder = [];
 

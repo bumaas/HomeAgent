@@ -724,6 +724,17 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   ganze Haus, ohne Grundgebühr. Am Tibber-Preis (`act_price` = API `total`, brutto) gegen eine Monatsrechnung
   geprüft: Archiv 2,6 % über der Rechnung (1,4 % Menge vom eigenen Zähler, 1,2 % Preis aus Stundenmitteln).
   Test `check-kosten.php`.
+- **Wettervorhersage** (B21, 28.12.2026, Teil 1: Leser und Konfigurationsfeld, noch keine Antwort in `get_state`): Anlass war
+  die Frage eines Anwenders im Vorstellungsthema. Ausgewählt wird die ganze Instanz, denn OpenWeatherData verteilt die
+  Vorhersage auf bis zu 40 Abschnitte mit je rund zehn Variablen; die HTML-Zusammenfassung taugt nicht als Messwert.
+  - Gelesen wird über die Idents statt über `OpenWeatherData_GetRawData`: Die Rohdaten tragen andere Einheiten (Wind in m/s)
+    und hängen am Präfix des Moduls. OpenWeatherOneCall hat andere Felder (`Rain_1h`, `Temperature`, dazu Tage) und braucht
+    einen eigenen Leser und einen Mitschnitt.
+  - Zeitraum: Das Wettermodul nennt den Zeitpunkt „Beginn des Vorhersage-Zeitraumes“. OpenWeatherMap gibt den Regen „for last
+    3 hours“ an, und die Liste enthält nur kommende Zeitpunkte (28.12.2026: um 19:08 stand 19:00 vorn, um 19:13 war es
+    22:00). Wäre der Zeitpunkt der Beginn, fehlte der laufende Abschnitt fast immer. Also ist er das Ende; ausdrücklich
+    sagt die Doku es nicht.
+  - Einen Abschnitt ohne Daten schreibt das Wettermodul mit Zeitpunkt 0 und Werten 0, er fällt weg.
 - **Preisvorschau** (B118, 05.12.2026): Anlass war der Wunsch, auch die kommenden Preise eines dynamischen Tarifs
   abzufragen. Das Tibber-Modul (da8ter) hält sie als Textvariable mit einer JSON-Liste, je Eintrag `start`, `end`
   (Unix-Zeit), `price` und `level`, eine Liste je Stunde und eine je Viertelstunde; beide beginnen mit der laufenden

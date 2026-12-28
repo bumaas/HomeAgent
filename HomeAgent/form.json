@@ -1792,6 +1792,25 @@
     },
     {
       "type": "ExpansionPanel",
+      "name": "PanelWeather",
+      "caption": "Weather forecast",
+      "onClick": "HAGT_UITogglePanel($id, 'PanelWeather');",
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Optional: the instance with the weather forecast, an OpenWeatherData instance of the module OpenWeatherMap. Set the count of its 3-hour forecast there: 8 are one day, 32 cover today and the next three days."
+        },
+        {
+          "type": "SelectInstance",
+          "name": "WeatherInstanceID",
+          "caption": "Weather instance",
+          "width": "600px",
+          "validModules": ["{8072158E-53BF-482A-B925-F4FBE522CEF2}"]
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
       "name": "PanelTrouble",
       "caption": "What did not work",
       "onClick": "HAGT_UITogglePanel($id, 'PanelTrouble');",

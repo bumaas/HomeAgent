@@ -39,6 +39,7 @@ Sprachsteuerung von Home Assistant, ohne kleineren Umfang. Daraus folgen die Gru
 | `libs/CameraImage.php` | Standbild einer Kamera verkleinern (GD), mit Prüfung des freien Speichers |
 | `libs/PromptCatalog.php` | Vorlagen („Haus verlassen“, „Gute Nacht“, „Energiebericht“) |
 | `libs/AlexaImport.php` | Vorschlag der Freigabeliste und der Räume aus der Alexa-Instanz von Symcon |
+| `libs/WeatherForecast.php` | Wettervorhersage: macht aus den Variablen einer Wetterinstanz Abschnitte, unabhängig vom Wettermodul |
 | `libs/DeviceBackend.php` | Schnittstelle zur Anlage; `SymconDeviceBackend.php` über Symcon-Funktionen, `tests/FakeBackend.php` spielt Mitschnitte ab |
 | `HomeAgent/module.php` | Hook per `RegisterHook`, Status, Werkzeugliste, Formular, Protokoll, OAuth-Speicher |
 | `HomeAgent/chart.html`, `devices.html`, `camera.html` | MCP-App-Seiten für Diagramme, Gerätekarten und das Kamerabild, ohne Bibliotheken |
@@ -290,6 +291,9 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
 - **Preisvorschau** (`PriceForecastVariableID`, B118): Textvariable mit JSON-Liste (`start`, `end`, `price`; leeres `level` =
   Platzhalter), Einheit vom Strompreis, auch ohne Bilanz. `get_state` mit `type=price` (`priceForecast`, ohne Raum, Name und
   Zeitraum), `hours`: je Tag das günstigste Fenster an einer Preisgrenze; Absage und Selbsttest über `forecastProblem`. Test `check-preisvorschau.php`.
+- **Wettervorhersage** (`WeatherInstanceID`, B21, noch ohne Antwort in `get_state`): Instanz aus `WeatherForecast::MODULES`, gelesen nach
+  Idents (`identValues`); eine falsche oder gelöschte wirkt nicht, der Selbsttest nennt sie. Der Zeitpunkt eines Abschnitts ist sein
+  Ende, ein fehlendes Feld unbekannt, nicht 0. Test `check-wettervorhersage.php`.
 - **Plausibilität der Zähler im Selbsttest** (`counterJumps`): erst die Gesamtprobe, dann je Monat Summe gegen Zuwachs des
   Zählerstands (`counterReadings`); die Schwellen (2 kWh, ein Fünftel des Medians, drei Viertel, zwei Mediane,
   `JUMP_KWH`, `JUMP_ABOVE`) sind an echten Fällen gemessen. Stand nach jetzt = Wert der Variable, wenn im letzten Tag
