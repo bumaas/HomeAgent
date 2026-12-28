@@ -671,7 +671,7 @@ open", for a tilt window "tilted" and "30 % tilted".
 
 If a blind has slats, the row names both: "closed, slats 35 %". Moving the blind can turn the slats as well, so the module
 sends the travel first and the slats after it. Until they have turned, the answer reads "slats to 50 % sent, not confirmed
-yet".
+yet". Blinds without slats move along with such a command, a closing line names them.
 
 The tool only offers what your released devices can do. Without a blind and without a window with a
 drive there is no `open` and `close`, without a dimmable light and without both no percent value. A

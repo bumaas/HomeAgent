@@ -216,6 +216,9 @@
     Object.keys(args).forEach(function (key) { call[key] = args[key]; });
     request("tools/call", { name: "control_device", arguments: call }).then(function (result) {
       delete busy[card.key];
+      // Ein neuer Befehl löst das Nachfragen des vorigen ab, sonst wartete es weiter auf dessen Wert
+      turns[card.key] = (turns[card.key] || 0) + 1;
+      clearTimeout(watches[card.key]);
       var text = ((result && result.content) || []).map(function (c) { return c.text || ""; }).join("\n");
       var fresh = result && result.structuredContent && result.structuredContent.cards && result.structuredContent.cards[0];
       // Die Antwort nur bei einem Problem (nicht bestätigt, Fehler, nicht verstanden); sonst zeigt die Karte den neuen Zustand
@@ -226,7 +229,7 @@
       }
       if (fresh) { replace(fresh); } else { redraw(card.key); }
       if (fresh && (fresh.moving || (result.structuredContent && result.structuredContent.problem === "not_confirmed"))) {
-        watch(card.key, Date.now(), 0);
+        watch(card.key, Date.now(), 0, args.slats);
       }
       done.push(card.room + " · " + card.name + ": " + text.split("\n")[0]);
       done = done.slice(-5);
@@ -241,17 +244,22 @@
   // Solange ein Gerät fährt (Velux 30 s, Fensterantrieb 45 s) oder ein Befehl noch nicht bestätigt ist, holt die Seite
   // die Karte alle drei Sekunden neu: control_device nur mit dem Schlüssel schaltet nichts. Burkhard 13.10.2026: die
   // Karte blieb bei „fährt auf 90 % offen (derzeit offen)“ stehen. Ohne Fahrt zweimal, höchstens 90 Sekunden.
-  var watches = {}, busy = {}, showRoom = false;
-  function watch(key, started, round) {
+  // Lamellen drehen sich oft erst nach der Fahrt, und manches Modul zeigt die Fahrt nicht (Zeptrion Air). Deshalb fragt
+  // die Seite nach, bis ihr Regler den verlangten Wert zeigt, und behält so lange den Hinweis „noch nicht bestätigt“.
+  var watches = {}, turns = {}, busy = {}, showRoom = false;
+  function watch(key, started, round, slats) {
     if (watches[key]) { clearTimeout(watches[key]); }
+    var turn = turns[key];
     watches[key] = setTimeout(function () {
       delete watches[key];
       request("tools/call", { name: "control_device", arguments: { device: key } }).then(function (result) {
         var fresh = result && result.structuredContent && result.structuredContent.cards && result.structuredContent.cards[0];
-        if (!fresh) { return; }
-        if (!fresh.moving) { delete replies[key]; }
+        if (!fresh || turns[key] !== turn) { return; }
+        var shown = fresh.controls && fresh.controls.slats;
+        var waiting = slats !== undefined && !!shown && shown.value !== slats;
+        if (!fresh.moving && !waiting) { delete replies[key]; }
         replace(fresh);
-        if ((fresh.moving || round < 1) && Date.now() - started < 90000) { watch(key, started, round + 1); }
+        if ((fresh.moving || waiting || round < 1) && Date.now() - started < 90000) { watch(key, started, round + 1, slats); }
       }, function () {});
     }, 3000);
   }

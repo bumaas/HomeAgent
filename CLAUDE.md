@@ -174,9 +174,9 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
 - **Richtung eines Rollladens:** Darstellung „Rollladen“, sonst Profil mit `.Reversed`, sonst Modul des Geräts
   (`OPEN_AT_MAX_MODULES`), sonst kleinster Wert offen; „Richtung umkehren“ dreht es. `percent` ist der Öffnungsgrad
   (0 zu, 100 offen). **Stopp** über Stoppvariable (Wahrheitswert oder Eintrag „Stop“), sonst `STOP_MODULES`.
-- **Lamellen** (`slats` am `blind`, B122): nur Prozent zwischen den Endlagen (`slatsTravel`, eigener Haken `SlatsInvert`), kein
-  „waagerecht“. Mit `percent`/`open`/`close` gehen Fahrt und Lamelle in dieser Folge in EINEM Skript hinaus
-  (`requestInOrder`), weil die Fahrt die Lamelle mitdreht. Test `check-lamellen.php`.
+- **Lamellen** (`slats` am `blind`, B122): nur Prozent zwischen den Endlagen (`slatsTravel`, `SlatsInvert`). Mit einer Fahrt in EINEM
+  Skript, erst die Fahrt (`requestInOrder`), weil sie die Lamelle mitdreht; unterwegs gilt keine als bestätigt. Rollläden ohne
+  Lamellen fahren mit (Schlusszeile). Test `check-lamellen.php`.
 - **Fahrstatus** (`reportsMoving`): false, 0 und die Texte stop, stopped, idle heißen „steht“, alles andere „fährt“. Eine
   Richtungsvariable wie HmIP `ACTIVITY_STATE` (3 im Stillstand) passt nicht, `PROCESS` schon; kein Sonderfall je
   Hersteller, die Regel steht im Hinweistext. Test `check-module.php`.
@@ -362,7 +362,7 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
   (`cardOf`: `group`, `figure`, `status`, `active`, `controls`). Ziele von „−“/„+“ rechnet das Modul (`cardSetpoint`,
   Sonderwerte zählen vom nächsten Rand). `control_device` mit `cardKey` geht über `setState` mit `onlyKey`; zurück kommt
   die neue Karte und `problem`. Nur der Schlüssel liefert die Karte neu (Nachführen bei `moving` oder `not_confirmed`,
-  alle 3 s, höchstens 90 s). Eine Antwort zeichnet nur ihre Karte neu, eine bediente Karte wartet. Das Schema von
+  alle 3 s, höchstens 90 s, Lamellen bis zum verlangten Wert). Eine Antwort zeichnet nur ihre Karte neu, eine bediente Karte wartet. Das Schema von
   `control_device` nennt jedes Feld der Karte. Test `check-karten.php`.
 - **Vorlagen** (`PromptCatalog`): „Haus verlassen“, „Gute Nacht“, „Energiebericht“ je nach Freigabeliste; Nur-Lese ohne
   Frage nach dem Schalten. Test `check-prompts.php`.

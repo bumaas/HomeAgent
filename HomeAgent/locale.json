@@ -53,6 +53,7 @@
             "slats failed: %s": "Lamellen fehlgeschlagen: %s",
             "slats to %s sent, not confirmed yet (currently %s)": "Lamellen auf %s gesendet, noch nicht bestätigt (derzeit %s)",
             "has no adjustable slats": "hat keine einstellbaren Lamellen",
+            "%d blind(s) have no slats and were only moved: %s.": "%d Rollladen/Rollläden ohne Lamellen, nur gefahren: %s.",
             "failed: the value range of the slats variable is unknown": "fehlgeschlagen: Der Wertebereich der Lamellenvariable ist unbekannt",
             "Parameter \"slats\" must be a number from 0 to 100.": "Der Parameter „slats“ muss eine Zahl von 0 bis 100 sein.",
             "Nothing was changed. Give slats alone or with percent, open or close.": "Nichts geändert. „slats“ allein angeben oder mit percent, open oder close.",

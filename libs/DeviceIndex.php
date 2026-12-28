@@ -3561,7 +3561,13 @@ final class DeviceIndex
             ? array_filter($understand, fn (array $e): bool => $this->programRunning($e) === true)
             : [];
         $understand = array_diff_key($understand, $runningOnly);
-        $skipped = count($selection['entries']) - count($understand) - count($specialOnly) - count($switchOnly) - count($runningOnly) + ($selection['windowsWithoutDrive'] ?? 0);
+        // „Alles zu, Lamellen auf die Hälfte“ meint auch die Rollläden ohne Lamellen: Sie fahren mit, eine Schlusszeile
+        // nennt sie (Code-Review 28.12.2026, Befund 4). Kennt keiner Lamellen, bleibt es bei der Absage.
+        $travelWord = $command !== '' ? $command : ($direction !== '' ? $direction : 'percent');
+        $withoutSlats = $slats !== null && ($command !== '' || $percent !== null) && $understand !== []
+            ? array_filter($selection['entries'], static fn (array $e): bool => $e['Type'] === 'blind' && !in_array('slats', self::abilitiesOf($e), true) && in_array($travelWord, self::abilitiesOf($e), true))
+            : [];
+        $skipped = count($selection['entries']) - count($understand) - count($withoutSlats) - count($specialOnly) - count($switchOnly) - count($runningOnly) + ($selection['windowsWithoutDrive'] ?? 0);
         if ($understand === [] && $resumeOnly !== []) {
             $this->problem = 'not_understood';
             return $this->fail(sprintf($this->t('Nothing was changed: "on" resumes a media player without power switch only with type=media (%s).'), $filter));
@@ -3667,12 +3673,19 @@ final class DeviceIndex
         }
         if ($slats !== null) {
             $slatsWord = sprintf($this->t('slats %s'), self::formatNumber((float)$slats) . ' %');
+            // Die Kopfzeile nennt die Lamellen nur, wenn sie für alle gezählten Geräte gelten
+            $slatsPart = $withoutSlats === [] ? ', ' . $slatsWord : '';
+            if ($withoutSlats !== []) {
+                $closing[] = sprintf($this->t('%d blind(s) have no slats and were only moved: %s.'), count($withoutSlats), $namesOf($withoutSlats));
+                $understand += $withoutSlats;
+                ksort($understand);
+            }
             if ($command !== '') {
                 $result = $this->runLevel($understand, $command === 'open' ? 100.0 : 0.0, null, (float)$slats);
-                return $this->switchAnswer($result, $this->t($command === 'open' ? 'open' : 'closed') . ', ' . $slatsWord, $filter, $closing);
+                return $this->switchAnswer($result, $this->t($command === 'open' ? 'open' : 'closed') . $slatsPart, $filter, $closing);
             }
             $result = $percent !== null ? $this->runLevel($understand, (float)$percent, null, (float)$slats) : $this->runSlats($understand, (float)$slats);
-            $value = $percent !== null ? self::formatNumber((float)$percent) . ' %, ' . $slatsWord : $slatsWord;
+            $value = $percent !== null ? self::formatNumber((float)$percent) . ' %' . $slatsPart : $slatsWord;
             $head = $result['pending'] > 0
                 ? sprintf($this->t('%d of %d devices set to %s, %d not confirmed yet (%s).'), $result['reached'], $result['total'], $value, $result['pending'], $filter)
                 : sprintf($this->t('%d of %d devices set to %s (%s).'), $result['reached'], $result['total'], $value, $filter);
@@ -4063,7 +4076,7 @@ final class DeviceIndex
                 if (isset($switching[$index]) && !$this->isSwitchedOn($job, $switching[$index]) && $this->backend->failure($switching[$index]) === null) {
                     return false;
                 }
-                if ($job['note'] === null && isset($job['slats']) && $this->levelReached($job) && !$this->levelReached($job['slats']) && $this->backend->failure($job['slats']['variable']) === null) {
+                if ($job['note'] === null && isset($job['slats']) && $this->levelReached($job) && (!$this->slatsReached($job['entry'], $job['slats']) || $this->statusMoving($job['entry'])) && $this->backend->failure($job['slats']['variable']) === null) {
                     return false;
                 }
             }
@@ -4124,7 +4137,7 @@ final class DeviceIndex
                     $travelError = $this->backend->failure($job['variable']);
                     [$status, $text] = $travelError !== null
                         ? ['failed', sprintf($this->t('slats failed: %s'), $travelError)]
-                        : $this->slatsResult($job['entry'], $job['slats'], $before === 'reached');
+                        : $this->slatsResult($job['entry'], $job['slats'], $before === 'reached' && !$this->statusMoving($job['entry']));
                     $job['note'] .= ', ' . $text;
                     if ($status !== $before) {
                         $result[$before]--;
@@ -4147,27 +4160,33 @@ final class DeviceIndex
      * Stellt nur die Lamellen der Rollläden (B122) und wartet gemeinsam auf die Rückmeldung.
      *
      * @param array<int, array<string, mixed>> $entries
-     * @return array{lines: array<int, string>, status: array<int, string>, total: int, reached: int, pending: int, failed: int}
+     * @return array{lines: array<int, string>, status: array<int, string>, total: int, reached: int, pending: int, failed: int, underway: int}
      */
     private function runSlats(array $entries, float $slats): array
     {
         $jobs = [];
         foreach ($entries as $index => $entry) {
-            $job = $this->slatsJob($entry, $slats);
+            // Eine Fahrt, die schon läuft, wird nicht abgewartet; das Drehen, das ein Aktor selbst als Fahrt meldet, schon
+            $job = $this->slatsJob($entry, $slats) + ['underway' => $this->travelling($entry)];
             if ($job['note'] === null) {
                 $error = $this->backend->request($job['variable'], $job['target']);
                 $job['note'] = $error === null ? null : sprintf($this->t('failed: %s'), $error);
             }
             $jobs[$index] = $job;
         }
-        $this->waitUntil(fn (): bool => !array_any($jobs, fn (array $job): bool => $job['note'] === null && !$this->levelReached($job) && $this->backend->failure($job['variable']) === null));
-        $result = ['lines' => [], 'status' => [], 'total' => count($jobs), 'reached' => 0, 'pending' => 0, 'failed' => 0];
+        $this->waitUntil(fn (): bool => !array_any($jobs, fn (array $job, int $index): bool => $job['note'] === null && $this->backend->failure($job['variable']) === null
+            && (!$this->slatsReached($entries[$index], $job) || (!$job['underway'] && $this->travelling($entries[$index])))));
+        $result = ['lines' => [], 'status' => [], 'total' => count($jobs), 'reached' => 0, 'pending' => 0, 'failed' => 0, 'underway' => 0];
         foreach ($jobs as $index => $job) {
             $status = 'failed';
             $text = $job['note'];
             if ($text === null) {
-                [$status, $slatsText] = $this->slatsResult($entries[$index], $job, true);
+                // Fährt der Rollladen, dreht er die Lamelle noch mit: Ein passender alter Wert ist dann kein Beleg
+                // (Code-Review 28.12.2026, Befund 1). Wie ein fahrender Rollladen kein Problem.
+                $moving = $this->travelling($entries[$index]);
+                [$status, $slatsText] = $this->slatsResult($entries[$index], $job, !$moving);
                 $text = $this->positionText($entries[$index]) . ', ' . $slatsText;
+                $result['underway'] += $moving && $status === 'pending' ? 1 : 0;
             }
             $result[$status]++;
             $result['status'][$index] = $status;
@@ -4204,7 +4223,7 @@ final class DeviceIndex
      */
     private function slatsResult(array $entry, array $job, bool $settled): array
     {
-        if ($settled && $this->levelReached($job)) {
+        if ($settled && $this->slatsReached($entry, $job)) {
             return ['reached', sprintf($this->t('slats %s'), $this->slatsText($entry))];
         }
         $error = $this->backend->failure($job['variable']);
@@ -4247,6 +4266,33 @@ final class DeviceIndex
             return null;
         }
         return (int)round(max(0.0, min(100.0, self::travelPercent($travel, $value))));
+    }
+
+    /**
+     * Steht die Lamelle auf dem Ziel? Verglichen wird in ganzen Prozent, so wie die Zeile sie nennt: Ein Aktor, der 49,8
+     * statt 50 meldet, stand sonst als „auf 50 % gesendet … (derzeit 50 %)“ da (Code-Review 28.12.2026, Befund 3).
+     *
+     * @param array{variable: int, target: int|float} $job
+     */
+    private function slatsReached(array $entry, array $job): bool
+    {
+        $now = $this->slatsPercent($entry);
+        return $now !== null && $now === $this->slatsPercent($entry, $job['target']);
+    }
+
+    /** Fährt der Rollladen gerade, laut Fahrstatus oder gemerktem Ziel (wie in der Zustandszeile)? */
+    private function travelling(array $entry): bool
+    {
+        $this->blindMoving = false;
+        $this->positionText($entry);
+        return $this->blindMoving;
+    }
+
+    /** Meldet der Fahrstatus eine Fahrt? Ohne Fahrstatus false. */
+    private function statusMoving(array $entry): bool
+    {
+        $variable = $entry['roles']['moving'] ?? 0;
+        return $variable > 0 && self::reportsMoving($this->backend->read($variable)['value'] ?? null);
     }
 
     /** Position eines Rollladens in Worten, ohne seine Lamellen. */
@@ -5285,7 +5331,7 @@ final class DeviceIndex
         $job['start'] = $level['value'];
         $job['updatedBefore'] = $this->backend->updated($levelVariable);
         $job['target'] = is_int($level['value']) ? (int)round($target) : round($target, 2);
-        if ($slats === null) {
+        if ($slats === null || !isset($entry['roles']['slats'])) {
             $error = $this->backend->request($levelVariable, $job['target']);
         } else {
             // Lassen sich die Lamellen nicht stellen, fährt auch der Rollladen nicht: Ein halber Befehl wäre schwer zu
@@ -5355,7 +5401,7 @@ final class DeviceIndex
         $current = $this->levelText($entry, $main);
         $variable = $entry['roles']['level'] ?? 0;
         $movingVariable = $entry['roles']['moving'] ?? 0;
-        $movingNow = $movingVariable > 0 && self::reportsMoving($this->backend->read($movingVariable)['value'] ?? null);
+        $movingNow = $this->statusMoving($entry);
         $travel = $variable > 0 ? $this->backend->rememberedTravel($variable) : null;
         if ($travel !== null) {
             $now = $this->backend->now();

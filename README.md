@@ -681,7 +681,8 @@ gekippt“.
 
 Hat ein Rollladen Lamellen, nennt die Zeile beides: „geschlossen, Lamellen 35 %“. Weil die Fahrt
 die Lamellen mitdrehen kann, schickt das Modul erst die Fahrt und danach die Lamellen. Bis sie stehen, lautet die Antwort „Lamellen auf
-50 % gesendet, noch nicht bestätigt“.
+50 % gesendet, noch nicht bestätigt“. Rollläden ohne Lamellen fahren bei einem solchen Befehl mit, eine Schlusszeile nennt
+sie.
 
 Das Werkzeug bietet nur an, was Ihre freigegebenen Geräte können. Ohne Rollladen und ohne Fenster mit
 Antrieb gibt es `open` und `close` nicht, ohne dimmbares Licht und ohne beides keinen Prozentwert. Ein

@@ -259,6 +259,13 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     die Fahrt, entfällt die Lamelle. Lässt sich die Lamelle nicht stellen, fährt auch der Rollladen nicht.
   - Solange der Rollladen fährt, gilt die Lamelle als nicht bestätigt, auch wenn ihr Wert schon passt. Das zählt wie ein
     fahrender Rollladen nicht als Problem (`underway`).
+  - Code-Review von build 329 (28.12.2026), behoben in build 330: (1) `slats` allein galt während einer Fahrt sofort als
+    gestellt, wenn der alte Wert passte; jetzt zählt die Fahrt laut Fahrstatus oder gemerktem Ziel (`travelling`). Ohne
+    Fahrstatus und mit einer Position, die sofort auf dem Ziel steht (Zeptrion Air), bleibt die Fahrt unsichtbar.
+    (2) Die Karte fragte nur 6 s nach; jetzt, bis der Regler den verlangten Wert zeigt, höchstens 90 s. (3) Verglichen
+    wird in ganzen Prozent (`slatsReached`), weil 49,8 als „auf 50 % gesendet … (derzeit 50 %)“ dastand. Für die Position
+    gilt weiter die Toleranz von 0,006. (4) `close` mit `slats` für einen Raum ließ Rollläden ohne Lamellen offen;
+    jetzt fahren sie mit (`$withoutSlats`), Fenster mit Antrieb nicht. Beim Namen bleibt es bei der Absage.
   - Offen: An keinem Gerät erprobt. Bei Aktoren, die eine Lamelle während der Fahrt annehmen und die Fahrt dann abbrechen,
     wäre ein Warten auf das Ende der Fahrt nötig.
 - **Fahrstatus:** `reportsMoving` liest einen Wahrheitswert, eine Zahl ungleich 0 oder einen Text außer leer, stop,

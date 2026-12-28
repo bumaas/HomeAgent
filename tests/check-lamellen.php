@@ -117,6 +117,66 @@ pruefe($r['isError'] && $anlage->requests === [[POSITION, 100]] && $ende($r) ===
 $r = rufe('set', $name + ['command' => 'close', 'slats' => 50], $mit(LAMELLE, ['aktion' => false]), [$zeile]);
 pruefe($r['isError'] && $anlage->requests === [], 'lässt sich die Lamelle nicht stellen, fährt auch nichts: ' . $r['text']);
 
+/* --- Review zu build 329 (28.12.2026): Fahrt, Rundung, Rollläden ohne Lamellen ------------------- */
+
+// Angenommen in diesem Abschnitt: der Fahrstatus 61004, die gerundete Rückmeldung 49,8 und der Zeitablauf; kein
+// Mitschnitt enthält einen Aktor mit Lamellen in Fahrt. Echt sind Darstellung und Richtung beider Variablen.
+const FAHRSTATUS = 61004;
+$mitStatus = ['MovingVariableID' => FAHRSTATUS] + $zeile;
+$faehrt = [FAHRSTATUS => ['wert' => true, 'aktion' => false]] + $mit(LAMELLE, ['verhalten' => 'stumm']);
+// Befund 1: Die Lamelle steht zufällig schon auf 35 %, der Rollladen fährt aber noch und dreht sie mit
+$r = rufe('set', $name + ['slats' => 35], $faehrt, [$mitStatus]);
+pruefe($kopf($r) === '0 of 1 devices set to slats 35 %, 1 not confirmed yet (name=Rollo Büro West).' && $ende($r) === 'moving (currently closed), slats to 35 % sent, not confirmed yet (currently 35 %)' && !$r['isError'], 'während der Fahrt zählt eine passende Lamelle nicht: ' . $r['text']);
+pruefe($anlage->slept === 0, 'eine Fahrt, die schon lief, wird nicht abgewartet (schon vorher richtig): ' . $anlage->slept);
+$r = rufe('karte', ['device' => DeviceIndex::cardKey($mitStatus), 'slats' => 35], $faehrt, [$mitStatus]);
+pruefe(str_starts_with($r['text'], '0 of 1') && ($r['structuredContent']['problem'] ?? null) === null && ($r['structuredContent']['cards'][0]['moving'] ?? null) === true, 'die Fahrt ist kein Problem, die Karte fragt weiter nach: ' . json_encode($r));
+$r = rufe('set', $name + ['command' => 'close', 'slats' => 35], $faehrt, [$mitStatus]);
+pruefe(str_starts_with($kopf($r), '0 of 1') && $ende($r) === 'closed, slats to 35 % sent, not confirmed yet (currently 35 %)', 'ebenso mit close, wenn die Position schon am Ziel steht und der Fahrstatus noch läuft: ' . $r['text']);
+// Ohne Fahrstatus zählt das gemerkte Ziel der Fahrt; nach ihrem Ende gilt die Lamelle wieder als gestellt
+$anlage = new FakeBackend($mit(POSITION, ['wert' => 0, 'verhalten' => 'fahrend', 'schritt' => 5, 'schrittMs' => 500]));
+$index = new DeviceIndex([$zeile], $anlage);
+$index->setState($name + ['command' => 'close']);
+$r = $index->setState($name + ['slats' => 35]);
+pruefe(str_starts_with($kopf($r), '0 of 1') && str_starts_with($ende($r), 'moving to closed'), 'ohne Fahrstatus zählt das gemerkte Ziel: ' . $r['text']);
+$anlage->sleep(20000);
+$r = $index->setState($name + ['slats' => 35]);
+pruefe(str_starts_with($kopf($r), '1 of 1') && $ende($r) === 'closed, slats 35 %', 'nach der Fahrt ist sie bestätigt (schon vorher richtig): ' . $r['text']);
+// Meldet der Aktor das Drehen selbst als Fahrt, wird dessen Ende abgewartet
+$dreht = [FAHRSTATUS => ['wert' => false, 'aktion' => false]] + $mit(LAMELLE, ['verhalten' => 'reaktion', 'reaktion' => ['50' => [[0, FAHRSTATUS, true], [300, LAMELLE, 50], [900, FAHRSTATUS, false]]]]);
+$r = rufe('set', $name + ['slats' => 50], $dreht, [$mitStatus]);
+pruefe(str_starts_with($kopf($r), '1 of 1') && $ende($r) === 'closed, slats 50 %', 'das Drehen selbst gilt nicht als offene Fahrt: ' . $r['text']);
+$r = rufe('set', $name + ['command' => 'close', 'slats' => 50], $dreht, [$mitStatus]);
+pruefe(str_starts_with($kopf($r), '1 of 1') && $ende($r) === 'closed, slats 50 %', 'ebenso mit close (schon vorher richtig): ' . $r['text']);
+
+// Befund 3: gerundete Rückmeldung. Bestätigt ist, was in ganzen Prozent gleich ist, so wie die Zeile es nennt
+$gerundet = static fn (float $meldung): array => $mit(LAMELLE, ['wert' => 65.0, 'verhalten' => 'reaktion', 'reaktion' => ['50' => [[0, LAMELLE, $meldung]]]]);
+$r = rufe('set', $name + ['slats' => 50], $gerundet(49.8), [$zeile]);
+pruefe(str_starts_with($kopf($r), '1 of 1') && $ende($r) === 'closed, slats 50 %', '49,8 statt 50 ist bestätigt: ' . $r['text']);
+$r = rufe('set', $name + ['command' => 'close', 'slats' => 50], $gerundet(49.8), [$zeile]);
+pruefe(str_starts_with($kopf($r), '1 of 1') && $ende($r) === 'closed, slats 50 %', 'ebenso mit close: ' . $r['text']);
+$r = rufe('set', $name + ['slats' => 50], $gerundet(47.0), [$zeile]);
+pruefe(str_starts_with($kopf($r), '0 of 1') && str_ends_with($ende($r), 'slats to 50 % sent, not confirmed yet (currently 53 %)'), '47 ist es nicht (schon vorher richtig): ' . $r['text']);
+
+// Befund 4: Mit einer Fahrt kommen auch die Rollläden ohne Lamellen mit, Fenster mit Antrieb nicht
+$schlicht = ['Name' => 'Rollo Süd', 'LevelVariableID' => 61003, 'SlatsVariableID' => 0] + $zeile;
+$fenster = ['Name' => 'Dachfenster', 'Type' => 'window', 'LevelVariableID' => 61005, 'SlatsVariableID' => 0] + $zeile;
+$raum = $offen + [61003 => ['wert' => 0, 'formatiert' => 'Offen'] + $werte[POSITION], 61005 => ['wert' => 0, 'formatiert' => 'Offen'] + $werte[POSITION]];
+$raum[LAMELLE] = ['verhalten' => 'reaktion', 'reaktion' => ['50' => [[100, LAMELLE, 50]]]] + $raum[LAMELLE];
+$r = rufe('set', ['room' => 'Büro', 'command' => 'close', 'slats' => 50], $raum, [$schlicht, $zeile, $fenster]);
+pruefe($anlage->requests === [[61003, 100], [POSITION, 100], [LAMELLE, 50]], 'der Rollladen ohne Lamellen fährt mit, das Fenster nicht: ' . json_encode($anlage->requests));
+pruefe($r['text'] === "2 of 2 devices are now closed (room=Büro).\nBüro | Rollo Süd | blind | closed\nBüro | Rollo Büro West | blind | closed, slats 50 %\n"
+    . "1 device(s) of the selection do not understand \"slats\" and were left out.\n1 blind(s) have no slats and were only moved: Rollo Süd.", 'die Antwort sagt, wer keine Lamellen hat: ' . $r['text']);
+$r = rufe('set', ['room' => 'Büro', 'type' => 'blind', 'percent' => 30, 'slats' => 50], $raum, [$schlicht, $zeile, $fenster], $de);
+pruefe($anlage->requests === [[61003, 70], [POSITION, 70], [LAMELLE, 50]] && str_starts_with($r['text'], '2 von 2 Geräten auf 30 % gestellt (')
+    && str_ends_with($r['text'], "\n1 Rollladen/Rollläden ohne Lamellen, nur gefahren: Rollo Süd.") && $anlage->missing === [], 'ebenso mit percent, auf Deutsch: ' . $r['text']);
+$r = rufe('set', ['room' => 'Büro', 'command' => 'close', 'slats' => 50], $raum, [$schlicht]);
+pruefe($r['isError'] && $anlage->requests === [], 'kennt keiner Lamellen, bleibt es bei der Absage (schon vorher richtig): ' . $r['text']);
+
+// Befund 2: Die Kartenseite wartet auf den verlangten Wert. Hier nur der Quelltext, das Verhalten im Browser ist
+// nicht Teil der Suite.
+$seite = (string)file_get_contents(dirname(__DIR__) . '/HomeAgent/devices.html');
+pruefe(str_contains($seite, 'watch(card.key, Date.now(), 0, args.slats)') && str_contains($seite, '(fresh.moving || waiting || round < 1)') && str_contains($seite, 'if (!fresh.moving && !waiting) { delete replies[key]; }'), 'die Karte fragt nach, bis die Lamelle steht, und behält so lange den Hinweis');
+
 /* --- Absagen und Auswahl ---------------------------------------------------------------------- */
 
 foreach ([['slats' => 101], ['slats' => -1], ['slats' => '50']] as $falsch) {
