@@ -740,6 +740,14 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     seine Mitte liegt. Ein nicht ganz bekannter Tag nennt „ab“ oder „bis“, sonst gälte ein halber Tag als trocken.
   - Regen unter 0,05 mm steht als 0,1 mm da, nicht als 0; ohne die Variable fehlt der Regen, statt „kein Regen“ zu heißen.
   - Raum, Name und Zeitraum werden abgewiesen wie bei `type=price`. Vergangenes Wetter liefert die Vorhersage nicht.
+  - **Review 28.12.2026** (build 334, Befunde aus builds 332 und 333):
+    - Scheitert der Abruf, lässt OpenWeatherData die alten Variablen stehen, die Vorhersage galt dann bis zu fünf Tage als aktuell.
+      `outdatedSince` misst am ersten gespeicherten Abschnitt: Ein Abruf liefert nur kommende, ist er mehr als drei Stunden vorbei,
+      kam seitdem keiner mehr. Die Vorhersage kommt weiter, mit Hinweis unter der Kopfzeile, weil sie für die späteren Tage noch
+      etwas sagt. `VariableUpdated` bräuchte eine weitere Methode am Backend.
+    - Regen über 24 Stunden heißt „ganztägig“ statt „01:00-01:00“.
+    - Das Wettermodul schreibt die Abschnitte nacheinander; ein beim Weiterrücken doppelter Zeitpunkt zählt einmal, der vordere gilt.
+    - Kurz nach Mitternacht heißt der laufende Abschnitt des Vortags „Jetzt bis 01:00“, sein Wochentag klang wie ein kommender.
   - Die Beschreibung sagt ausdrücklich, dass das Modell nicht im Web suchen soll: Der Assistent des Anwenders tat das an einem
     anderen MCP-Server immer. Die Verbindung mit Fenstern oder Strompreis stellt das Modell her, das Modul rechnet nichts dazu.
 - **Preisvorschau** (B118, 05.12.2026): Anlass war der Wunsch, auch die kommenden Preise eines dynamischen Tarifs

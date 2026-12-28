@@ -577,6 +577,8 @@ dann je Tag Temperatur, Regen, Wind und Wetterlage und für die nächsten 48 Stu
 
 Wetter und Haus gehen auch zusammen: Bei „Es soll regnen, sind noch Fenster offen?“ fragt der Assistent beides ab.
 Regenwahrscheinlichkeit und Wetterlage stehen nur in der Antwort, wenn sie in der Wetterinstanz eingeschaltet sind.
+Bekommt die Wetterinstanz mehr als drei Stunden lang keine neuen Daten, sagen Antwort und Selbsttest, dass die Vorhersage
+veraltet ist.
 
 ### „Was zieht gerade Strom?“
 

@@ -212,7 +212,8 @@ How to proceed:
      quarter hours. Single variables per hour do not belong in the device list.
    - If there is an "OpenWeatherData" instance (module OpenWeatherMap), enter it as WeatherInstanceID
      for the weather forecast. Its single variables do not belong in the device list. If the self-test
-     reports that it holds no forecast, tell me; do not change the weather instance itself.
+     reports that it holds no forecast or an outdated one, tell me; do not change the weather instance
+     itself.
    - If a device is evidently connected more than once (e.g. through Matter and a bridge, with the
      same name and room), take the connection whose variables were updated last (VariableUpdated from
      IPS_GetVariable, not VariableChanged) and name the other one.

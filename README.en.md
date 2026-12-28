@@ -569,6 +569,8 @@ conditions per day and the single steps for the next 48 hours:
 
 Weather and house also go together: for "It is going to rain, are any windows still open?" the assistant asks for both.
 Rain probability and conditions are only part of the answer if they are switched on in the weather instance.
+If the weather instance receives no new data for more than three hours, the answer and the self-test say that the forecast
+is outdated.
 
 ### "What is drawing power right now?"
 

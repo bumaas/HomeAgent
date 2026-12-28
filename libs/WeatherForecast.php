@@ -54,17 +54,34 @@ final class WeatherForecast
     }
 
     /**
-     * Die Vorhersage als Text: Kopfzeile, je Tag eine Zeile (Temperatur, Regen und Schnee mit ihren Zeiten, Wind,
-     * Wetterlage) und für die ersten 48 Stunden die Abschnitte. Was das Wettermodul nicht kennt, fehlt.
+     * Seit wann spätestens die Instanz keine neuen Daten hat; null = die Vorhersage ist aktuell. Ein Abruf liefert nur kommende
+     * Abschnitte. Ist der erste gespeicherte länger als einen Abschnitt vorbei, kam seitdem keiner mehr (scheitert der Abruf,
+     * lässt das Wettermodul die alten Werte stehen).
+     *
+     * @param array<string, mixed> $values
+     */
+    public static function outdatedSince(array $values, int $now): ?int
+    {
+        $first = self::all($values)[0]['end'] ?? null;
+        return $first !== null && $now - $first > self::SLOT_SECONDS ? $first : null;
+    }
+
+    /**
+     * Die Vorhersage als Text: Kopfzeile, bei alten Daten ein Hinweis darauf, je Tag eine Zeile (Temperatur, Regen und Schnee mit
+     * ihren Zeiten, Wind, Wetterlage) und für die ersten 48 Stunden die Abschnitte. Was das Wettermodul nicht kennt, fehlt.
      *
      * @param non-empty-list<array{start: int, end: int, tempMin: ?float, tempMax: ?float, rain: ?float, snow: ?float, probability: ?float, wind: ?float, humidity: ?float, text: ?string}> $slots aus slots()
      * @param callable(string): string $t Übersetzung
+     * @param ?int $outdatedSince aus outdatedSince()
      */
-    public static function text(array $slots, int $now, callable $t): string
+    public static function text(array $slots, int $now, callable $t, ?int $outdatedSince = null): string
     {
         $first = $slots[0];
         $last = $slots[count($slots) - 1];
         $lines = [sprintf($t('Weather forecast from %s to %s, per day and in 3-hour steps for the next %d hours.'), date('Y-m-d H:i', $first['start']), date('Y-m-d H:i', $last['end']), self::STEP_HOURS)];
+        if ($outdatedSince !== null) {
+            $lines[] = sprintf($t('This forecast is outdated: the weather instance has received no new data since %s at the latest.'), date('Y-m-d H:i', $outdatedSince));
+        }
         $days = [];
         foreach ($slots as $slot) {
             $days[self::dayOf($slot['start'])][] = $slot;
@@ -83,6 +100,10 @@ final class WeatherForecast
             }
             if ($daySlots[count($daySlots) - 1] === $last && self::dayOf($last['end']) === $day) {
                 $label = sprintf($t('%s until %s'), $label, date('H:i', $last['end']));
+            }
+            // Kurz nach Mitternacht läuft noch ein Abschnitt des Vortags; dessen Wochentag klänge wie ein kommender
+            if ($day < $today) {
+                $label = sprintf($t('Now until %s'), date('H:i', $daySlots[count($daySlots) - 1]['end']));
             }
             $lines[] = $label . ': ' . implode(', ', self::dayParts($daySlots, $t)) . '.';
             $steps = [];
@@ -120,10 +141,10 @@ final class WeatherForecast
         $known = static fn (string $field): array => array_values(array_filter(array_column($slots, $field), static fn (mixed $v): bool => $v !== null));
         $parts = [self::temperature($known('tempMin'), $known('tempMax'), $t)];
         if ($known('rain') !== []) {
-            $parts[] = array_sum($known('rain')) > 0 ? sprintf($t('rain %s mm (%s)'), self::amount(array_sum($known('rain'))), self::times($slots, 'rain')) : $t('no rain');
+            $parts[] = array_sum($known('rain')) > 0 ? sprintf($t('rain %s mm (%s)'), self::amount(array_sum($known('rain'))), self::times($slots, 'rain', $t)) : $t('no rain');
         }
         if (array_sum($known('snow')) > 0) {
-            $parts[] = sprintf($t('snow %s mm (%s)'), self::amount(array_sum($known('snow'))), self::times($slots, 'snow'));
+            $parts[] = sprintf($t('snow %s mm (%s)'), self::amount(array_sum($known('snow'))), self::times($slots, 'snow', $t));
         }
         if ($known('probability') !== []) {
             $parts[] = sprintf($t('rain probability up to %s %%'), (string)round(max($known('probability'))));
@@ -172,11 +193,13 @@ final class WeatherForecast
     }
 
     /**
-     * Zeiten mit Regen oder Schnee, aufeinanderfolgende Abschnitte zusammengefasst.
+     * Zeiten mit Regen oder Schnee, aufeinanderfolgende Abschnitte zusammengefasst. Ab 24 Stunden „ganztägig“, als Uhrzeiten
+     * stünde da „01:00-01:00“.
      *
      * @param list<array<string, mixed>> $slots
+     * @param callable(string): string $t
      */
-    private static function times(array $slots, string $field): string
+    private static function times(array $slots, string $field, callable $t): string
     {
         $spans = [];
         foreach ($slots as $slot) {
@@ -190,7 +213,7 @@ final class WeatherForecast
                 $spans[] = ['start' => $slot['start'], 'end' => $slot['end']];
             }
         }
-        return implode(', ', array_map(self::span(...), $spans));
+        return implode(', ', array_map(static fn (array $span): string => $span['end'] - $span['start'] >= 86400 ? $t('all day') : self::span($span), $spans));
     }
 
     /** Menge in mm mit einer Stelle; was fällt, steht nie als 0 da. */
@@ -208,7 +231,8 @@ final class WeatherForecast
     /**
      * Das Wettermodul nennt den Zeitpunkt „Beginn des Vorhersage-Zeitraumes“, er ist aber das Ende: OpenWeatherMap gibt den
      * Regen „for last 3 hours“ an, und die Liste enthält nur kommende Zeitpunkte (nuc 28.12.2026: um 19:13 stand 22:00 vorn).
-     * Einen Abschnitt ohne Daten schreibt das Modul mit Zeitpunkt 0.
+     * Einen Abschnitt ohne Daten schreibt das Modul mit Zeitpunkt 0. Es schreibt der Reihe nach; steht ein Zeitpunkt deshalb kurz
+     * zweimal da, gilt der vordere, neue.
      *
      * @param array<string, mixed> $values
      * @return list<array{start: int, end: int, tempMin: ?float, tempMax: ?float, rain: ?float, snow: ?float, probability: ?float, wind: ?float, humidity: ?float, text: ?string}>
@@ -220,11 +244,11 @@ final class WeatherForecast
             $value = static fn (string $field): mixed => $values[sprintf('HourlyForecast%s_%02d', $field, $i)] ?? null;
             $number = static fn (string $field): ?float => is_int($value($field)) || is_float($value($field)) ? (float)$value($field) : null;
             $end = (int)$number('Begin');
-            if ($end <= 0) {
+            if ($end <= 0 || isset($slots[$end])) {
                 continue;
             }
             $text = $value('Conditions');
-            $slots[] = [
+            $slots[$end] = [
                 'start'       => $end - self::SLOT_SECONDS,
                 'end'         => $end,
                 'tempMin'     => $number('TemperatureMin'),
@@ -237,7 +261,7 @@ final class WeatherForecast
                 'text'        => is_string($text) && trim($text) !== '' ? trim($text) : null,
             ];
         }
-        usort($slots, static fn (array $a, array $b): int => $a['end'] <=> $b['end']);
-        return $slots;
+        ksort($slots);
+        return array_values($slots);
     }
 }

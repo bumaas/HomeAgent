@@ -214,7 +214,8 @@ So gehst du vor:
      Geräteliste.
    - Gibt es eine Instanz „OpenWeatherData“ (Modul OpenWeatherMap), als WeatherInstanceID die
      Wettervorhersage. Ihre einzelnen Variablen gehören nicht in die Geräteliste. Meldet der Selbsttest,
-     dass sie keine Vorhersage enthält, nennst du mir das; die Wetterinstanz selbst änderst du nicht.
+     dass sie keine oder eine veraltete Vorhersage enthält, nennst du mir das; die Wetterinstanz
+     selbst änderst du nicht.
    - Ist ein Gerät erkennbar mehrfach angebunden (etwa über Matter und eine Bridge, mit gleichem Namen
      und Raum), nimm die Anbindung, deren Variablen zuletzt aktualisiert wurden (VariableUpdated aus
      IPS_GetVariable, nicht VariableChanged), und nenne die andere.

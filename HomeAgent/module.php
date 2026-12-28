@@ -512,7 +512,7 @@ class HomeAgent extends IPSModuleStrict
                 $lines[] = $note;
             }
         }
-        // Wettervorhersage (B21): falsche Instanz, keine Vorhersage oder abgelaufen
+        // Wettervorhersage (B21): falsche Instanz, keine Vorhersage, abgelaufen oder veraltet
         $weather = $this->weatherInstance();
         $entered = $this->weatherProperty();
         if ($entered > 1 && $weather === 0) {
@@ -522,7 +522,8 @@ class HomeAgent extends IPSModuleStrict
             $note = match (WeatherForecast::problem($values, $backend->timestamp())) {
                 'empty' => sprintf($this->Translate('Note: the weather instance %s holds no forecast; set the count of its 3-hour forecast, 32 cover today and the next three days'), $named($weather)),
                 'stale' => sprintf($this->Translate('Note: the weather instance %s holds no coming forecast, its last one ended %s'), $named($weather), date('Y-m-d H:i', (int)WeatherForecast::end($values))),
-                default => null,
+                default => ($outdated = WeatherForecast::outdatedSince($values, $backend->timestamp())) === null ? null
+                    : sprintf($this->Translate('Note: the forecast of the weather instance %s is outdated, it has received no new data since %s at the latest'), $named($weather), date('Y-m-d H:i', $outdated)),
             };
             if ($note !== null) {
                 $lines[] = $note;

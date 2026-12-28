@@ -4821,10 +4821,13 @@ $wetterStellen = static function (int $erster) use ($wetterIds): void {
 $wetterErster = time() - time() % 3600 - 10 * 86400;
 $wetterStellen($wetterErster);
 pruefe(str_contains($m->RunSelfTest(), 'Note: the weather instance Wetterdienst (#' . $wetter . ') holds no coming forecast, its last one ended ' . date('Y-m-d H:i', $wetterErster + 15 * 10800)), 'Selbsttest: abgelaufene Vorhersage: ' . $m->RunSelfTest());
+$wetterErster = time() - time() % 3600 - 32 * 3600;
+$wetterStellen($wetterErster);
+pruefe(str_contains($m->RunSelfTest(), 'Note: the forecast of the weather instance Wetterdienst (#' . $wetter . ') is outdated, it has received no new data since ' . date('Y-m-d H:i', $wetterErster) . ' at the latest'), 'Selbsttest: veraltete Vorhersage (Review 28.12.2026): ' . $m->RunSelfTest());
 $wetterStellen(time() - time() % 3600 + 3600);
 pruefe(!str_contains($m->RunSelfTest(), 'the weather instance'), 'Selbsttest: mit laufender Vorhersage kein Hinweis (schon vorher richtig): ' . $m->RunSelfTest());
 $wetterAntwort = $m->QueryState('', 'weather', '', false);
-pruefe(str_starts_with($wetterAntwort, 'Weather forecast from ') && str_contains($wetterAntwort, 'rain 0.7 mm, wind 20 km/h, Leichter Regen; '), 'über das Modul: die Vorhersage: ' . $wetterAntwort);
+pruefe(str_starts_with($wetterAntwort, 'Weather forecast from ') && preg_match('~rain 0[.]7 mm, wind 20 km/h, Leichter Regen[;.]~', $wetterAntwort) === 1, 'über das Modul: die Vorhersage: ' . $wetterAntwort);
 $wetterAufruf = oderNull(static fn () => \Closure::bind(fn () => $this->callTool('get_state', ['type' => 'weather'], null), $m, HomeAgent::class)());
 pruefe(str_contains((string)json_encode($wetterAufruf), 'Weather forecast from ') && str_contains((string)json_encode($wetterAufruf), 'Now: '), 'als Werkzeugaufruf mit Datum und Uhrzeit: ' . mb_substr((string)json_encode($wetterAufruf), 0, 200));
 $wetterText = static fn (): string => $vorschauWerkzeuge()['get_state']['description'];

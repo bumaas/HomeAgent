@@ -168,6 +168,51 @@ pruefe(str_contains($r['text'], 'from 19:00: 6.8 to 7.1 °C, rain 0.1 mm (19:00-
 $r = frage(['type' => 'weather'], $ohne($werte, '/^HourlyForecast(Rain_3h|Snow_3h|Conditions)_/'), $jetzt);
 pruefe(!$r['isError'] && !str_contains($r['text'], 'rain') && str_contains($r['text'], "\nTomorrow (2026-12-29): 6.8 to 8 °C, wind up to 28 km/h.\n"), 'unbekannter Regen heißt nicht „kein Regen“: ' . $r['text']);
 
+// Review 28.12.2026, Befund 1: Scheitert der Abruf, bleiben die alten Variablen stehen. Der erste Abschnitt endete um 19:00,
+// spätestens da kam der letzte Abruf. Angenommen ist der Ausfall, die Werte sind echt.
+$r = frage(['type' => 'weather'], $werte, $jetzt + 32 * 3600);
+$zeilen = explode("\n", $r['text']);
+pruefe(!$r['isError'] && str_starts_with($zeilen[0], 'Weather forecast from ') && ($zeilen[1] ?? '') === 'This forecast is outdated: the weather instance has received no new data since 2026-12-28 19:00 at the latest.', 'eine alte Vorhersage nennt ihr Alter: ' . $r['text']);
+$r = frage(['type' => 'weather'], $werte, $jetzt + 32 * 3600, $de);
+pruefe($r['fehlend'] === [] && str_contains($r['text'], "\nDiese Vorhersage ist veraltet: Die Wetterinstanz hat spätestens seit 2026-12-28 19:00 keine neuen Daten bekommen.\n"), 'auf Deutsch: ' . $r['text']);
+pruefe(!str_contains(frage(['type' => 'weather'], $werte, $jetzt + 2 * 3600)['text'], 'outdated'), 'zwei Stunden nach dem ersten Abschnitt ist sie noch aktuell (schon vorher richtig)');
+pruefe(str_contains(frage(['type' => 'weather'], $werte, $jetzt + 3 * 3600)['text'], 'outdated'), 'nach mehr als drei Stunden nicht mehr');
+
+// Befund 2: Regen den ganzen Tag (angenommen: überall 1 mm) stand als „01:00-01:00“ da
+$dauerregen = $werte;
+for ($i = 0; $i < 16; $i++) {
+    $dauerregen[sprintf('HourlyForecastRain_3h_%02d', $i)] = 1.0;
+}
+$r = frage(['type' => 'weather'], $dauerregen, $jetzt);
+pruefe(str_contains($r['text'], "\nTomorrow (2026-12-29): 6.8 to 8 °C, rain 8 mm (all day), ") && str_contains($r['text'], 'rain 2 mm (19:00-01:00)'), 'Regen den ganzen Tag: ' . $r['text']);
+pruefe(str_contains(frage(['type' => 'weather'], $dauerregen, $jetzt, $de)['text'], 'Regen 8 mm (ganztägig)'), 'auf Deutsch „ganztägig“');
+// Der Tag der Zeitumstellung hat neun Abschnitte (31.10.2027, 23:00 Sommerzeit bis 01:00 Winterzeit)
+$herbst = [];
+for ($i = 0; $i < 10; $i++) {
+    $herbst[sprintf('HourlyForecastBegin_%02d', $i)] = gmmktime(0, 0, 0, 10, 31, 2027) + $i * 10800;
+    $herbst[sprintf('HourlyForecastRain_3h_%02d', $i)] = 1.0;
+}
+$r = frage(['type' => 'weather'], $herbst, (int)gmmktime(22, 0, 0, 10, 30, 2027));
+pruefe(str_contains($r['text'], '(2027-10-31): rain 9 mm (all day).'), 'auch am Tag der Zeitumstellung: ' . $r['text']);
+
+// Befund 4: Alle drei Stunden rücken die Abschnitte um einen Index. Angenommener Zwischenstand: 00 ist neu, 01 noch alt
+$zwischen = $werte;
+foreach ($werte as $ident => $wert) {
+    if (str_ends_with((string)$ident, '_01')) {
+        $zwischen[substr((string)$ident, 0, -1) . '0'] = $wert;
+    }
+}
+$zwischen['HourlyForecastRain_3h_00'] = 0.9;
+$doppelt = abschnitte($zwischen, $jetzt);
+pruefe(count($doppelt) === 15 && ($doppelt[0]['rain'] ?? null) === 0.9, 'ein Abschnitt zählt einmal, der neue gilt: ' . count($doppelt) . ' ' . json_encode($doppelt[0] ?? null));
+
+// Befund 5: Um 00:30 gehört der laufende Abschnitt (22:00 bis 01:00) zum Vortag, dessen Wochentag wie ein kommender klang
+$r = frage(['type' => 'weather'], $ohne($werte, '/_0[01]$/'), (int)mktime(0, 30, 0, 12, 29, 2026));
+$zeilen = explode("\n", $r['text']);
+pruefe(($zeilen[1] ?? '') === 'Now until 01:00: 7 to 7.1 °C, rain 0.3 mm (22:00-01:00), wind up to 22 km/h, Leichter Regen.' && str_starts_with($zeilen[3] ?? '', 'Today (2026-12-29): 6.8 to 8 °C'), 'kurz nach Mitternacht: ' . $r['text']);
+$r = frage(['type' => 'weather'], $ohne($werte, '/_0[01]$/'), (int)mktime(0, 30, 0, 12, 29, 2026), $de);
+pruefe($r['fehlend'] === [] && str_contains($r['text'], "\nJetzt bis 01:00: "), 'auf Deutsch „Jetzt bis“: ' . $r['text']);
+
 // Absagen
 $r = frage(['type' => 'weather'], $werte, $jetzt + 3 * 86400);
 pruefe($r['isError'] && $r['text'] === 'The weather instance holds no coming forecast; its last one ended 2026-12-30 16:00.', 'abgelaufen: ' . $r['text']);
