@@ -4823,8 +4823,20 @@ $wetterStellen($wetterErster);
 pruefe(str_contains($m->RunSelfTest(), 'Note: the weather instance Wetterdienst (#' . $wetter . ') holds no coming forecast, its last one ended ' . date('Y-m-d H:i', $wetterErster + 15 * 10800)), 'Selbsttest: abgelaufene Vorhersage: ' . $m->RunSelfTest());
 $wetterStellen(time() - time() % 3600 + 3600);
 pruefe(!str_contains($m->RunSelfTest(), 'the weather instance'), 'Selbsttest: mit laufender Vorhersage kein Hinweis (schon vorher richtig): ' . $m->RunSelfTest());
-$wetterListe = oderNull(static fn () => \Closure::bind(fn () => $this->weatherSlots(), $m, HomeAgent::class)());
-pruefe(count($wetterListe ?? []) === 16 && ($wetterListe[0]['rain'] ?? null) === 0.69 && ($wetterListe[15]['text'] ?? null) === 'Leichter Regen', 'das Modul liest die Abschnitte der Instanz: ' . json_encode($wetterListe[0] ?? $wetterListe));
+$wetterAntwort = $m->QueryState('', 'weather', '', false);
+pruefe(str_starts_with($wetterAntwort, 'Weather forecast from ') && str_contains($wetterAntwort, 'rain 0.7 mm, wind 20 km/h, Leichter Regen; '), 'über das Modul: die Vorhersage: ' . $wetterAntwort);
+$wetterAufruf = oderNull(static fn () => \Closure::bind(fn () => $this->callTool('get_state', ['type' => 'weather'], null), $m, HomeAgent::class)());
+pruefe(str_contains((string)json_encode($wetterAufruf), 'Weather forecast from ') && str_contains((string)json_encode($wetterAufruf), 'Now: '), 'als Werkzeugaufruf mit Datum und Uhrzeit: ' . mb_substr((string)json_encode($wetterAufruf), 0, 200));
+$wetterText = static fn (): string => $vorschauWerkzeuge()['get_state']['description'];
+pruefe(in_array('weather', $vorschauSchema()['type']['enum'], true) && str_contains($vorschauSchema()['type']['description'], 'weather is not a device type: the weather forecast for the house'), 'das Schema bietet type=weather an: ' . $vorschauSchema()['type']['description']);
+pruefe(str_contains($wetterText(), '"What will the weather be like tomorrow?" or "over the next three days?" → type=weather, do not search the web for it.'), 'die Beschreibung sagt, dass die Vorhersage hier liegt (t/144611 #110): ' . $wetterText());
+pruefe(!str_contains($wetterText(), 'are any windows still open?'), 'ohne Fenster kein Beispiel mit Fenstern (schon vorher richtig)');
+$wetterGeraete = IPS_GetProperty($iid, 'Devices');
+IPS_SetProperty($iid, 'Devices', json_encode([['Room' => 'Büro', 'Name' => 'Fenster', 'Type' => 'window', 'StateVariableID' => variable(VARIABLETYPE_BOOLEAN, false)]]));
+IPS_ApplyChanges($iid);
+pruefe(str_contains($wetterText(), '"It is going to rain, are any windows still open?" → type=weather, then type=window, active_only=true.'), 'mit Fenster ein Beispiel für beides: ' . $wetterText());
+IPS_SetProperty($iid, 'Devices', $wetterGeraete);
+IPS_ApplyChanges($iid);
 // Ein anderes Modul (per Skript eingetragen) und eine gelöschte Instanz wirken nicht, gesperrt wird nichts
 $fremd = $wetterInstanz('{11111111-2222-3333-4444-555555555555}', 'Fremd');
 foreach ([$fremd => 'ein anderes Modul', 69997 => 'eine gelöschte Instanz'] as $wetterFalsch => $wetterFall) {
@@ -4837,6 +4849,14 @@ foreach ([0, 1] as $wetterLeer) {
     pruefe(!str_contains($m->RunSelfTest(), 'weather'), $wetterLeer . ' heißt nicht gesetzt (schon vorher richtig)');
 }
 $wetterSetzen(0);
+pruefe(!in_array('weather', $vorschauSchema()['type']['enum'], true) && !str_contains($wetterText(), 'weather'), 'ohne Wetterinstanz nennt get_state kein type=weather (schon vorher richtig)');
+pruefe(str_contains($klimaHinweis, 'WeatherInstanceID (optional, an OpenWeatherData instance of the module OpenWeatherMap') && str_contains($klimaHinweisDe, 'WeatherInstanceID (optional, eine Instanz OpenWeatherData des Moduls OpenWeatherMap'), 'der Hinweistext nennt die Wetterinstanz');
+foreach (['EINRICHTUNG.md' => ['WeatherInstanceID', 'Wettervorhersage'], 'EINRICHTUNG.en.md' => ['WeatherInstanceID', 'weather forecast'],
+    'README.md' => ['„Wie wird das Wetter morgen?“', 'OpenWeatherData', '`weather`'], 'README.en.md' => ['"What will the weather be like tomorrow?"', 'OpenWeatherData', '`weather`']] as $wetterDatei => $wetterMuster) {
+    foreach ($wetterMuster as $muss) {
+        pruefe(str_contains((string)file_get_contents(dirname(__DIR__) . '/' . $wetterDatei), $muss), $wetterDatei . ' nennt ' . $muss);
+    }
+}
 IPS_SetProperty($iid, 'Devices', '[]');
 IPS_ApplyChanges($iid);
 

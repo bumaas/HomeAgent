@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/DeviceBackend.php';
 require_once __DIR__ . '/RoomIndex.php';
 require_once __DIR__ . '/CameraImage.php';
+require_once __DIR__ . '/WeatherForecast.php';
 
 /**
  * Freigabeliste des Home Agent: findet Geräte nach Raum, Typ und Name, beschreibt ihren
@@ -244,6 +245,9 @@ final class DeviceIndex
      * zusammenhängende Fenster. Den Typ gibt es nur mit eingetragener Preisvorschau.
      */
     public const PRICE_TYPE = 'price';
+
+    /** Wettervorhersage (B21), kein Gerätetyp: type=weather in get_state */
+    public const WEATHER_TYPE = 'weather';
     /** Längstes Fenster in Stunden, das hours suchen lässt. */
     private const FORECAST_WINDOW_MAX = 48;
     /** So viele Tage nennt der Hinweis auf Stunden mit negativem Hausverbrauch. */
@@ -702,6 +706,9 @@ final class DeviceIndex
         }
         if (($arguments['hours'] ?? null) !== null) {
             return $this->fail($this->t('Parameter "hours" only works with type=price.'));
+        }
+        if ($type === self::WEATHER_TYPE && $this->weatherInstance > 0) {
+            return $this->weather($arguments);
         }
 
         // Freier Zeitraum: erster und letzter Tag, beide eingeschlossen; ohne „to“ nur der eine Tag. Mit Uhrzeit
@@ -7734,6 +7741,49 @@ final class DeviceIndex
 
     private int $forecastVariable = 0;
 
+    /** Wetterinstanz mit der Vorhersage (B21), 0 = keine */
+    private int $weatherInstance = 0;
+
+    public function setWeather(int $instanceId): void
+    {
+        $this->weatherInstance = max(0, $instanceId);
+    }
+
+    /**
+     * Die kommende Wettervorhersage (type=weather); sie fragt kein Gerät ab. Text und Rechnung stehen in WeatherForecast.
+     *
+     * @param array<string, mixed> $arguments
+     * @return array{text: string, isError: bool}
+     */
+    private function weather(array $arguments): array
+    {
+        $given = self::givenFilters($arguments);
+        if ($given !== []) {
+            return $this->fail(sprintf($this->t('type=weather gives the coming weather, all days in one answer; leave out %s.'), implode(', ', $given)));
+        }
+        $values = $this->backend->identValues($this->weatherInstance);
+        $now = $this->backend->timestamp();
+        return match (WeatherForecast::problem($values, $now)) {
+            'empty' => $this->fail($this->t('The weather instance holds no forecast.')),
+            'stale' => $this->fail(sprintf($this->t('The weather instance holds no coming forecast; its last one ended %s.'), date('Y-m-d H:i', (int)WeatherForecast::end($values)))),
+            default => ['text' => WeatherForecast::text(WeatherForecast::slots($values, $now), $now, $this->t(...)), 'isError' => false],
+        };
+    }
+
+    /**
+     * Angaben zu Gerät oder Zeitraum, die zu type=price und type=weather nicht passen.
+     *
+     * @param array<string, mixed> $arguments
+     * @return list<string>
+     */
+    private static function givenFilters(array $arguments): array
+    {
+        return array_values(array_filter(['room', 'floor', 'name', 'active_only', 'period', 'from', 'to'], static function (string $key) use ($arguments): bool {
+            $value = $arguments[$key] ?? null;
+            return is_string($value) ? trim($value) !== '' : $value !== null && $value !== false;
+        }));
+    }
+
     private int $forecastUnitVariable = 0;
 
     /** @var null|false|list<array{start: int, end: int, price: float}> false = noch nicht gelesen, null = keine Liste */
@@ -7825,10 +7875,7 @@ final class DeviceIndex
      */
     private function priceForecast(array $arguments): array
     {
-        $given = array_values(array_filter(['room', 'floor', 'name', 'active_only', 'period', 'from', 'to'], static function (string $key) use ($arguments): bool {
-            $value = $arguments[$key] ?? null;
-            return is_string($value) ? trim($value) !== '' : $value !== null && $value !== false;
-        }));
+        $given = self::givenFilters($arguments);
         if ($given !== []) {
             return $this->fail(sprintf($this->t('type=price gives the coming electricity prices of the house; leave out %s.'), implode(', ', $given)));
         }

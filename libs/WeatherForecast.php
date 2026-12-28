@@ -17,6 +17,9 @@ final class WeatherForecast
     /** Länge eines Abschnitts in Sekunden */
     private const SLOT_SECONDS = 10800;
 
+    /** So viele Stunden ab jetzt nennt die Antwort auch die einzelnen Abschnitte, danach nur eine Zeile je Tag */
+    private const STEP_HOURS = 48;
+
     /**
      * Kommende Abschnitte, nach der Zeit geordnet; der laufende gehört dazu. null in einem Feld heißt „nicht bekannt“
      * (im Wettermodul abgeschaltet), nicht 0.
@@ -48,6 +51,158 @@ final class WeatherForecast
     public static function end(array $values): ?int
     {
         return array_last(self::all($values))['end'] ?? null;
+    }
+
+    /**
+     * Die Vorhersage als Text: Kopfzeile, je Tag eine Zeile (Temperatur, Regen und Schnee mit ihren Zeiten, Wind,
+     * Wetterlage) und für die ersten 48 Stunden die Abschnitte. Was das Wettermodul nicht kennt, fehlt.
+     *
+     * @param non-empty-list<array{start: int, end: int, tempMin: ?float, tempMax: ?float, rain: ?float, snow: ?float, probability: ?float, wind: ?float, humidity: ?float, text: ?string}> $slots aus slots()
+     * @param callable(string): string $t Übersetzung
+     */
+    public static function text(array $slots, int $now, callable $t): string
+    {
+        $first = $slots[0];
+        $last = $slots[count($slots) - 1];
+        $lines = [sprintf($t('Weather forecast from %s to %s, per day and in 3-hour steps for the next %d hours.'), date('Y-m-d H:i', $first['start']), date('Y-m-d H:i', $last['end']), self::STEP_HOURS)];
+        $days = [];
+        foreach ($slots as $slot) {
+            $days[self::dayOf($slot['start'])][] = $slot;
+        }
+        $today = date('Y-m-d', $now);
+        $tomorrow = date('Y-m-d', (int)mktime(12, 0, 0, (int)date('n', $now), (int)date('j', $now) + 1, (int)date('Y', $now)));
+        foreach ($days as $day => $daySlots) {
+            $label = $t(match ($day) {
+                $today    => 'Today',
+                $tomorrow => 'Tomorrow',
+                default   => date('l', (int)strtotime($day . ' 12:00')),
+            }) . ' (' . $day . ')';
+            // Gehörte ein Abschnitt davor oder danach noch zu diesem Tag, ist er nicht vollständig bekannt
+            if ($daySlots[0] === $first && self::dayOf($first['start'] - self::SLOT_SECONDS) === $day) {
+                $label = sprintf($t('%s from %s'), $label, date('H:i', $first['start']));
+            }
+            if ($daySlots[count($daySlots) - 1] === $last && self::dayOf($last['end']) === $day) {
+                $label = sprintf($t('%s until %s'), $label, date('H:i', $last['end']));
+            }
+            $lines[] = $label . ': ' . implode(', ', self::dayParts($daySlots, $t)) . '.';
+            $steps = [];
+            foreach ($daySlots as $slot) {
+                if ($slot['start'] < $now + self::STEP_HOURS * 3600) {
+                    $steps[] = self::span($slot) . ' ' . implode(', ', self::stepParts($slot, $t));
+                }
+            }
+            if ($steps !== []) {
+                $lines[] = sprintf($t('Steps: %s.'), implode('; ', $steps));
+            }
+        }
+        return implode("\n", $lines);
+    }
+
+    /** Tag eines Abschnitts nach seiner Mitte: 22:00 bis 01:00 gehört zum Abend, 23:00 bis 02:00 zum neuen Tag. */
+    private static function dayOf(int $start): string
+    {
+        return date('Y-m-d', $start + intdiv(self::SLOT_SECONDS, 2));
+    }
+
+    /** @param array{start: int, end: int, ...} $slot */
+    private static function span(array $slot): string
+    {
+        return date('H:i', $slot['start']) . '-' . date('H:i', $slot['end']);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $slots
+     * @param callable(string): string $t
+     * @return list<string>
+     */
+    private static function dayParts(array $slots, callable $t): array
+    {
+        $known = static fn (string $field): array => array_values(array_filter(array_column($slots, $field), static fn (mixed $v): bool => $v !== null));
+        $parts = [self::temperature($known('tempMin'), $known('tempMax'), $t)];
+        if ($known('rain') !== []) {
+            $parts[] = array_sum($known('rain')) > 0 ? sprintf($t('rain %s mm (%s)'), self::amount(array_sum($known('rain'))), self::times($slots, 'rain')) : $t('no rain');
+        }
+        if (array_sum($known('snow')) > 0) {
+            $parts[] = sprintf($t('snow %s mm (%s)'), self::amount(array_sum($known('snow'))), self::times($slots, 'snow'));
+        }
+        if ($known('probability') !== []) {
+            $parts[] = sprintf($t('rain probability up to %s %%'), (string)round(max($known('probability'))));
+        }
+        if ($known('wind') !== []) {
+            $parts[] = sprintf($t('wind up to %s km/h'), (string)round(max($known('wind'))));
+        }
+        $texts = array_count_values($known('text'));
+        if ($texts !== []) {
+            arsort($texts);
+            $parts[] = count($texts) === 1 ? (string)array_key_first($texts) : sprintf($t('mostly %s'), (string)array_key_first($texts));
+        }
+        return array_values(array_filter($parts, static fn (?string $part): bool => $part !== null));
+    }
+
+    /**
+     * @param array<string, mixed> $slot
+     * @param callable(string): string $t
+     * @return list<string>
+     */
+    private static function stepParts(array $slot, callable $t): array
+    {
+        return array_values(array_filter([
+            self::temperature(array_filter([$slot['tempMin']], 'is_float'), array_filter([$slot['tempMax']], 'is_float'), $t),
+            $slot['rain'] === null ? null : ($slot['rain'] > 0 ? sprintf($t('rain %s mm'), self::amount($slot['rain'])) : $t('no rain')),
+            $slot['snow'] > 0 ? sprintf($t('snow %s mm'), self::amount($slot['snow'])) : null,
+            $slot['wind'] === null ? null : sprintf($t('wind %s km/h'), (string)round($slot['wind'])),
+            $slot['text'],
+        ], static fn (?string $part): bool => $part !== null));
+    }
+
+    /**
+     * @param array<int, float> $lowest
+     * @param array<int, float> $highest
+     * @param callable(string): string $t
+     */
+    private static function temperature(array $lowest, array $highest, callable $t): ?string
+    {
+        $all = array_merge($lowest, $highest);
+        if ($all === []) {
+            return null;
+        }
+        $from = self::number(min($all));
+        $to = self::number(max($all));
+        return $from === $to ? $from . ' °C' : sprintf($t('%s to %s °C'), $from, $to);
+    }
+
+    /**
+     * Zeiten mit Regen oder Schnee, aufeinanderfolgende Abschnitte zusammengefasst.
+     *
+     * @param list<array<string, mixed>> $slots
+     */
+    private static function times(array $slots, string $field): string
+    {
+        $spans = [];
+        foreach ($slots as $slot) {
+            if ($slot[$field] === null || $slot[$field] <= 0) {
+                continue;
+            }
+            $open = array_key_last($spans);
+            if ($open !== null && $spans[$open]['end'] === $slot['start']) {
+                $spans[$open]['end'] = $slot['end'];
+            } else {
+                $spans[] = ['start' => $slot['start'], 'end' => $slot['end']];
+            }
+        }
+        return implode(', ', array_map(self::span(...), $spans));
+    }
+
+    /** Menge in mm mit einer Stelle; was fällt, steht nie als 0 da. */
+    private static function amount(float $millimetres): string
+    {
+        return self::number(max(0.1, $millimetres));
+    }
+
+    private static function number(float $value): string
+    {
+        $text = rtrim(rtrim(number_format($value, 1, '.', ''), '0'), '.');
+        return $text === '-0' ? '0' : $text;
     }
 
     /**

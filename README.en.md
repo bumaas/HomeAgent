@@ -558,6 +558,18 @@ run, it takes three hours?"), the module finds the cheapest continuous window:
 
 The prices for tomorrow are added as soon as the list holds them. The forecast does not give past prices.
 
+### "What will the weather be like tomorrow?"
+
+If you use the module OpenWeatherMap from the Module Store, select its "OpenWeatherData" instance in the section
+**Weather forecast** of the form. How far the forecast reaches is set in that instance: one day is eight 3-hour
+forecasts, today and the next three days need 32, 40 are possible. The assistant then gives temperature, rain, wind and
+conditions per day and the single steps for the next 48 hours:
+
+> Tomorrow (2026-12-29): 6.8 to 8 °C, rain 1.3 mm (01:00-13:00, 16:00-01:00), wind up to 28 km/h, mostly light rain.
+
+Weather and house also go together: for "It is going to rain, are any windows still open?" the assistant asks for both.
+Rain probability and conditions are only part of the answer if they are switched on in the weather instance.
+
 ### "What is drawing power right now?"
 
 Asked for the power right now, each device with power measurement gives its value, plus the total. For the whole house
@@ -828,6 +840,8 @@ available. **Show protocol** shows the last 200 lines, **Download protocol** dow
   switching off only works with operating state values the module knows (Home Connect, a boolean for "running").
 - The price forecast reads a list with `start`, `end` and `price` per entry, as the Tibber module writes it. Other
   formats and the prices as a chart are not available yet.
+- The weather forecast only reads "OpenWeatherData", not yet "OpenWeatherOneCall" and no other weather modules. There is
+  no card or chart for it, and the assistant does not warn on its own.
 - Colour as text is not supported yet. The operating mode of a thermostat only works through a variable with an
   action; on Homematic wall thermostats `CONTROL_MODE` has none.
 - A camera gives its stored still image, no live view and no stream. Scaling an image down needs memory, about 45 MB
@@ -909,6 +923,7 @@ The assistant sends these arguments to **get_state**; the values are part of the
 | `active_only` | only what is on, open or detected. If none of the devices knows on and off, blinds or measured values for example, all of them come with their state. |
 | `period` | `today`, `yesterday`, `this_week`, `last_week`, `this_month`, `last_month`, `this_year`, `last_year` for consumption, history and timeline, `now` for the power right now. The assistant only gets the parameter if at least one released device has an energy meter or the energy balance is set up. |
 | `from`, `to` | free period instead of `period`: first and last day as YYYY-MM-DD, both included, without `to` only that one day, for example "in January" with `from=2026-01-01` and `to=2026-01-31`. With a time (YYYY-MM-DD HH:MM) by the hour, for example `from=2026-10-12 13:00` and `to=2026-10-12 15:00`; then `to` is the end, without `to` it runs until now. The module counts whole hours, at most 48 at a time. |
+| `type=weather` | not a device type (`weather`): the weather forecast, only with a weather instance entered and without room, name and period |
 | `type=power` | not a device type: with a period the power over the period, without a period the power right now |
 
 Where the values come from and where the limits are:

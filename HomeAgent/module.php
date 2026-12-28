@@ -2427,6 +2427,9 @@ class HomeAgent extends IPSModuleStrict
         $hasCosts = $price > 0 && $this->priceUnitProblem($price) === null;
         // Preisvorschau (B118): type=price und hours nur mit Liste und einer Einheit am Strompreis
         $hasForecast = $this->hasForecast();
+        // Wettervorhersage (B21): type=weather nur mit Wetterinstanz
+        $hasWeather = $this->weatherInstance() > 0;
+        $hasWindows = array_any($this->usableDevices(), static fn (array $row): bool => ($row['Type'] ?? '') === 'window');
         $hasPower = $hasPowerBalance || array_any($this->usableDevices(), static fn (array $row): bool => isset(DeviceIndex::rolesOf($row)['power']));
         // Verlauf von Messwerten (Temperatur, Feuchte …) über dieselben Zeiträume.
         $hasHistory = array_any($this->usableDevices(), static fn (array $row): bool => DeviceIndex::isMeasured($row));
@@ -2475,6 +2478,9 @@ class HomeAgent extends IPSModuleStrict
                     . '"Minimum and maximum power in October?" → type=power, from=' . date('Y') . '-10-01, to=' . date('Y') . '-10-31. ' : '')
                 . ($hasHistory ? '"How warm was it in the guest room over the last 30 days?" → room=Gast, type=temperature, from=' . date('Y-m-d', strtotime('-29 days')) . ', to=' . date('Y-m-d') . '. ' : '')
                 . ($hasForecast ? '"When is electricity cheapest tomorrow?" → type=price. "When should the dishwasher run, it takes three hours?" → type=price, hours=3. ' : '')
+                // Ohne den Hinweis auf das Web suchte der Assistent eines Anwenders das Wetter immer im Internet (t/144611 #110)
+                . ($hasWeather ? '"What will the weather be like tomorrow?" or "over the next three days?" → type=weather, do not search the web for it. '
+                    . ($hasWindows ? '"It is going to rain, are any windows still open?" → type=weather, then type=window, active_only=true. ' : '') : '')
                 . (array_any($this->usableDevices(), static fn (array $row): bool => ($row['Type'] ?? '') === 'window' && in_array('open', DeviceIndex::abilitiesOf($row), true))
                     ? 'Windows marked "with drive" can be opened and closed with set_state, the others only report their state. ' : '')
                 . 'If nothing matches, the answer lists the known rooms and types. The last line gives the current date and time.'
@@ -2487,10 +2493,11 @@ class HomeAgent extends IPSModuleStrict
                     'room'        => ['type' => 'string', 'description' => 'Room as the user calls it, e.g. Küche. ' . $roomsText . ($defaultRule === '' ? 'Empty = all rooms.' : $defaultRule)],
                 ] + $floor + [
                     // type=power ist kein Gerätetyp (B84): Verlauf der Leistung mit Zeitraum, sonst die Leistung jetzt
-                    'type'        => ['type' => 'string', 'enum' => array_merge(array_keys(DeviceIndex::TYPES), $hasPower ? [DeviceIndex::POWER_TYPE] : [], $hasForecast ? [DeviceIndex::PRICE_TYPE] : []), 'description' => 'Device type. Empty = all types. A device the user names (e.g. floor heating) goes into name; leave type empty unless the type is clear.'
+                    'type'        => ['type' => 'string', 'enum' => array_merge(array_keys(DeviceIndex::TYPES), $hasPower ? [DeviceIndex::POWER_TYPE] : [], $hasForecast ? [DeviceIndex::PRICE_TYPE] : [], $hasWeather ? [DeviceIndex::WEATHER_TYPE] : []), 'description' => 'Device type. Empty = all types. A device the user names (e.g. floor heating) goes into name; leave type empty unless the type is clear.'
                         . ($hasPower ? ' power is not a device type: all matching devices with a power value; with a period the minimum and maximum power with their time, for the whole house the house power per hour and the grid power; without a period the current power.' : '')
                         // type=price ist kein Gerätetyp (B118): die kommenden Preise aus der Preisvorschau
-                        . ($hasForecast ? ' price is not a device type: the coming electricity prices per hour from now, with the lowest and highest price of each day; without room, name or period.' : '')],
+                        . ($hasForecast ? ' price is not a device type: the coming electricity prices per hour from now, with the lowest and highest price of each day; without room, name or period.' : '')
+                        . ($hasWeather ? ' weather is not a device type: the weather forecast for the house, all coming days in one answer with temperature, rain and wind; without room, name or period.' : '')],
                     'name'        => ['type' => 'string', 'description' => 'Device name or alias, a partial word is enough.'],
                     'active_only' => ['type' => 'boolean', 'description' => 'Only devices that are on, open or report presence.'],
                 ] + $period + ($hasForecast ? ['hours' => ['type' => 'number', 'description' => 'Only with type=price: length in hours of the cheapest continuous window to find, for example 3 for a washing programme.']] : []),
@@ -3210,6 +3217,7 @@ class HomeAgent extends IPSModuleStrict
         $index->addSources($this->usableSources());
         $index->setTariff($this->priceVariable(), (float)@$this->ReadPropertyFloat('FeedInTariff'));
         $index->setForecast($this->forecastVariable(), $this->forecastUnitVariable());
+        $index->setWeather($this->weatherInstance());
         return $index;
     }
 
@@ -3296,17 +3304,6 @@ class HomeAgent extends IPSModuleStrict
     {
         $id = $this->weatherProperty();
         return $id > 1 && IPS_InstanceExists($id) && in_array(IPS_GetInstance($id)['ModuleInfo']['ModuleID'], WeatherForecast::MODULES, true) ? $id : 0;
-    }
-
-    /**
-     * Kommende Abschnitte der Wettervorhersage; leer ohne Wetterinstanz.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function weatherSlots(): array
-    {
-        $id = $this->weatherInstance();
-        return $id > 0 ? WeatherForecast::slots($this->backend()->identValues($id), $this->backend()->timestamp()) : [];
     }
 
     /** Gibt es die Preisvorschau samt Einheit? Nur dann nennt die Werkzeugliste type=price und hours. */

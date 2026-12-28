@@ -566,6 +566,18 @@ braucht drei Stunden?“), sucht das Modul das günstigste zusammenhängende Fen
 
 Die Preise für morgen kommen dazu, sobald sie in der Liste stehen. Vergangene Preise liefert die Vorschau nicht.
 
+### „Wie wird das Wetter morgen?“
+
+Nutzen Sie das Modul OpenWeatherMap aus dem Module Store, wählen Sie im Bereich **Wettervorhersage** des Formulars
+dessen Instanz „OpenWeatherData“ aus. Wie weit die Vorhersage reicht, stellen Sie in dieser Instanz ein: Ein Tag sind
+acht 3-Stunden-Vorhersagen, für heute und die nächsten drei Tage brauchen Sie 32, möglich sind 40. Der Assistent nennt
+dann je Tag Temperatur, Regen, Wind und Wetterlage und für die nächsten 48 Stunden die einzelnen Abschnitte:
+
+> Morgen (2026-12-29): 6.8 bis 8 °C, Regen 1.3 mm (01:00-13:00, 16:00-01:00), Wind bis 28 km/h, meist Leichter Regen.
+
+Wetter und Haus gehen auch zusammen: Bei „Es soll regnen, sind noch Fenster offen?“ fragt der Assistent beides ab.
+Regenwahrscheinlichkeit und Wetterlage stehen nur in der Antwort, wenn sie in der Wetterinstanz eingeschaltet sind.
+
 ### „Was zieht gerade Strom?“
 
 Nach der Leistung jetzt nennt jedes Gerät mit Leistungsmessung seinen Wert, dazu kommt die Summe. Fürs ganze Haus
@@ -845,6 +857,8 @@ sie. Tokens und Kopplungscodes stehen nie darin. Abgewiesene Anfragen ohne Anmel
   für „läuft“).
 - Die Preisvorschau liest eine Liste mit `start`, `end` und `price` je Eintrag, wie das Tibber-Modul sie schreibt.
   Andere Formate und die Preise als Diagramm gibt es noch nicht.
+- Die Wettervorhersage liest nur „OpenWeatherData“, noch nicht „OpenWeatherOneCall“ und keine anderen Wettermodule. Eine
+  Karte oder ein Diagramm dazu gibt es nicht, und von sich aus warnt der Assistent nicht.
 - Farbe als Text geht noch nicht. Die Betriebsart eines Thermostats geht nur über eine Variable mit Aktion;
   bei Homematic-Wandthermostaten hat `CONTROL_MODE` keine.
 - Von einer Kamera gibt es das gespeicherte Standbild, kein Livebild und keinen Stream. Zum Verkleinern braucht ein Bild
@@ -926,6 +940,7 @@ Diese Angaben schickt der Assistent an **get_state**; die Werte stehen in der Be
 | `active_only` | nur, was an, offen oder erkannt ist. Kennt keins der Geräte an und aus, etwa bei Rollläden oder Messwerten, kommen alle mit ihrem Zustand. |
 | `period` | `today`, `yesterday`, `this_week`, `last_week`, `this_month`, `last_month`, `this_year`, `last_year` für Verbrauch, Verlauf und Zeitleiste, `now` für die Leistung jetzt. Den Parameter bekommt der Assistent nur, wenn mindestens ein freigegebenes Gerät einen Zähler hat oder die Energiebilanz eingetragen ist. |
 | `from`, `to` | freier Zeitraum statt `period`: erster und letzter Tag als JJJJ-MM-TT, beide eingeschlossen, ohne `to` nur der eine Tag, etwa „im Januar“ mit `from=2026-01-01` und `to=2026-01-31`. Mit Uhrzeit (JJJJ-MM-TT HH:MM) stundengenau, etwa `from=2026-10-12 13:00` und `to=2026-10-12 15:00`; dann ist `to` das Ende, ohne `to` gilt bis jetzt. Gerechnet wird mit ganzen Stunden, höchstens 48 am Stück. |
+| `type=weather` | kein Gerätetyp (`weather`): die Wettervorhersage, nur mit eingetragener Wetterinstanz und ohne Raum, Namen und Zeitraum |
 | `type=power` | kein Gerätetyp: mit Zeitraum die Leistung über den Zeitraum, ohne Zeitraum die Leistung jetzt |
 
 Woher die Werte kommen und wo die Grenzen liegen:

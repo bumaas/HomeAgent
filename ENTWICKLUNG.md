@@ -724,7 +724,7 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
   ganze Haus, ohne Grundgebühr. Am Tibber-Preis (`act_price` = API `total`, brutto) gegen eine Monatsrechnung
   geprüft: Archiv 2,6 % über der Rechnung (1,4 % Menge vom eigenen Zähler, 1,2 % Preis aus Stundenmitteln).
   Test `check-kosten.php`.
-- **Wettervorhersage** (B21, 28.12.2026, Teil 1: Leser und Konfigurationsfeld, noch keine Antwort in `get_state`): Anlass war
+- **Wettervorhersage** (B21, 28.12.2026, Leser und Feld in build 332, Antwort in build 333): Anlass war
   die Frage eines Anwenders im Vorstellungsthema. Ausgewählt wird die ganze Instanz, denn OpenWeatherData verteilt die
   Vorhersage auf bis zu 40 Abschnitte mit je rund zehn Variablen; die HTML-Zusammenfassung taugt nicht als Messwert.
   - Gelesen wird über die Idents statt über `OpenWeatherData_GetRawData`: Die Rohdaten tragen andere Einheiten (Wind in m/s)
@@ -735,6 +735,13 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     22:00). Wäre der Zeitpunkt der Beginn, fehlte der laufende Abschnitt fast immer. Also ist er das Ende; ausdrücklich
     sagt die Doku es nicht.
   - Einen Abschnitt ohne Daten schreibt das Wettermodul mit Zeitpunkt 0 und Werten 0, er fällt weg.
+  - Antwort: Der Anwender fragt meist nach „morgen“ oder „den nächsten drei Tagen“, deshalb je Tag eine Zeile. Die Abschnitte
+    dazu nur für 48 Stunden, fünf Tage mit allen Abschnitten wären doppelt so lang. Ein Abschnitt zählt zu dem Tag, in dem
+    seine Mitte liegt. Ein nicht ganz bekannter Tag nennt „ab“ oder „bis“, sonst gälte ein halber Tag als trocken.
+  - Regen unter 0,05 mm steht als 0,1 mm da, nicht als 0; ohne die Variable fehlt der Regen, statt „kein Regen“ zu heißen.
+  - Raum, Name und Zeitraum werden abgewiesen wie bei `type=price`. Vergangenes Wetter liefert die Vorhersage nicht.
+  - Die Beschreibung sagt ausdrücklich, dass das Modell nicht im Web suchen soll: Der Assistent des Anwenders tat das an einem
+    anderen MCP-Server immer. Die Verbindung mit Fenstern oder Strompreis stellt das Modell her, das Modul rechnet nichts dazu.
 - **Preisvorschau** (B118, 05.12.2026): Anlass war der Wunsch, auch die kommenden Preise eines dynamischen Tarifs
   abzufragen. Das Tibber-Modul (da8ter) hält sie als Textvariable mit einer JSON-Liste, je Eintrag `start`, `end`
   (Unix-Zeit), `price` und `level`, eine Liste je Stunde und eine je Viertelstunde; beide beginnen mit der laufenden

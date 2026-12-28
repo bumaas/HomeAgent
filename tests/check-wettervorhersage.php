@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 /*
- * Wettervorhersage (Backlog B21, Wunsch mb-stern t/144611 #108, 28.12.2026), Teil 1: der Leser. WeatherForecast::slots()
+ * Wettervorhersage (Backlog B21, Wunsch mb-stern t/144611 #108, 28.12.2026): der Leser und die Antwort von get_state mit
+ * type=weather („Wie wird das Wetter morgen“, „die nächsten drei Tage“, #110). WeatherForecast::slots()
  * macht aus den Variablen einer OpenWeatherMap-Instanz (Ident => Wert) eine Liste kommender Abschnitte, unabhängig vom
  * Wettermodul: start, end, tempMin, tempMax, rain, snow, probability, wind, humidity, text. null heißt „nicht bekannt“.
  *
@@ -108,5 +109,73 @@ $anlage->instanzen = [(int)$mitschnitt['instanz'] => array_map('intval', array_k
 $gelesen = method_exists($anlage, 'identValues') ? $anlage->identValues((int)$mitschnitt['instanz']) : null;
 pruefe($gelesen === $werte, 'das Backend liefert die Werte der Instanz nach Ident');
 pruefe(method_exists($anlage, 'identValues') && $anlage->identValues(4711) === [], 'eine unbekannte Instanz hat keine');
+
+/* --- Antwort von get_state mit type=weather ------------------------------------------------------- */
+
+require_once dirname(__DIR__) . '/libs/DeviceIndex.php';
+$de = json_decode((string)file_get_contents(dirname(__DIR__) . '/HomeAgent/locale.json'), true, 512, JSON_THROW_ON_ERROR)['translations']['de'];
+
+/** Fragt get_state an einer Anlage mit diesen Werten (Ident => Wert) in der Wetterinstanz. */
+function frage(array $argumente, array $werte, int $jetzt, ?array $uebersetzungen = null): array
+{
+    $variablen = [];
+    foreach (array_keys($werte) as $nummer => $ident) {
+        $variablen[62000 + $nummer] = ['ident' => $ident, 'wert' => $werte[$ident]];
+    }
+    $anlage = new FakeBackend($variablen, $uebersetzungen);
+    $anlage->jetzt = $jetzt;
+    $anlage->instanzen = [53770 => array_keys($variablen)];
+    try {
+        $index = new DeviceIndex([], $anlage);
+        $index->setWeather(53770);
+        return $index->getState($argumente) + ['fehlend' => $anlage->missing];
+    } catch (Throwable $e) {
+        return ['text' => 'FEHLT: ' . $e->getMessage(), 'isError' => true, 'fehlend' => []];
+    }
+}
+$r = frage(['type' => 'weather'], $werte, $jetzt);
+$zeilen = explode("\n", $r['text']);
+pruefe(!$r['isError'] && $zeilen[0] === 'Weather forecast from 2026-12-28 19:00 to 2026-12-30 16:00, per day and in 3-hour steps for the next 48 hours.', 'Kopfzeile: ' . $zeilen[0]);
+pruefe(($zeilen[1] ?? '') === 'Today (2026-12-28) from 19:00: 6.8 to 7.1 °C, rain 0.8 mm (19:00-01:00), wind up to 22 km/h, Leichter Regen.', 'heute ab jetzt: ' . ($zeilen[1] ?? ''));
+pruefe(($zeilen[2] ?? '') === 'Steps: 19:00-22:00 6.8 °C, rain 0.5 mm, wind 22 km/h, Leichter Regen; 22:00-01:00 7 to 7.1 °C, rain 0.3 mm, wind 22 km/h, Leichter Regen.', 'die Abschnitte von heute: ' . ($zeilen[2] ?? ''));
+pruefe(($zeilen[3] ?? '') === 'Tomorrow (2026-12-29): 6.8 to 8 °C, rain 1.3 mm (01:00-13:00, 16:00-01:00), wind up to 28 km/h, mostly Leichter Regen.', 'morgen als ganzer Tag, Regenzeiten zusammengefasst: ' . ($zeilen[3] ?? ''));
+pruefe(str_contains($zeilen[4] ?? '', '; 13:00-16:00 7 °C, no rain, wind 20 km/h, Bedeckt; '), 'ein trockener Abschnitt: ' . ($zeilen[4] ?? ''));
+pruefe(($zeilen[5] ?? '') === 'Wednesday (2026-12-30) until 16:00: 8.4 to 10.5 °C, rain 1 mm (01:00-07:00, 13:00-16:00), wind up to 23 km/h, mostly Leichter Regen.', 'der letzte Tag nur bis zum Ende der Vorhersage, mit Wochentag: ' . ($zeilen[5] ?? ''));
+pruefe(count($zeilen) === 7, 'sieben Zeilen: ' . count($zeilen));
+$r = frage(['type' => 'weather'], $werte, $jetzt, $de);
+pruefe($r['fehlend'] === [] && str_contains($r['text'], "\nMorgen (2026-12-29): 6.8 bis 8 °C, Regen 1.3 mm (01:00-13:00, 16:00-01:00), Wind bis 28 km/h, meist Leichter Regen.\n") && str_contains($r['text'], "\nMittwoch (2026-12-30) bis 16:00: "), 'auf Deutsch: ' . $r['text'] . json_encode($r['fehlend']));
+
+// Fünf Tage (angenommen: die Abschnitte wiederholen sich): Abschnitte nur für 48 Stunden, danach eine Zeile je Tag
+foreach ($werte as $ident => $wert) {
+    if (preg_match('/^(HourlyForecast\w+)_(\d\d)$/', (string)$ident, $m) === 1 && !str_starts_with((string)$ident, 'HourlyForecastBegin')) {
+        for ($i = (int)$m[2] + 16; $i < 40; $i += 16) {
+            $fuenf[sprintf('%s_%02d', $m[1], $i)] = $wert;
+        }
+    }
+}
+$r = frage(['type' => 'weather'], $fuenf, $jetzt);
+pruefe(substr_count($r['text'], "\nSteps: ") === 3 && preg_match_all('/^\w+ \(2026-12-2[89]\)|^\w+ \(2026-12-3[01]\)|^\w+ \(2027-01-0[12]\)/m', $r['text']) === 6 && preg_match('/^Friday \(2027-01-01\): .+$/m', $r['text']) === 1, 'fünf Tage: ' . $r['text']);
+pruefe(strlen($r['text']) < 3000, 'fünf Tage bleiben kurz: ' . strlen($r['text']) . ' Zeichen');
+
+// Schnee, Wahrscheinlichkeit, trocken und unbekannt (angenommen)
+$r = frage(['type' => 'weather'], ['HourlyForecastSnow_3h_01' => 2.5, 'HourlyForecastRainProbability_01' => 80.0, 'HourlyForecastRainProbability_02' => 35.0] + $werte, $jetzt);
+pruefe(str_contains($r['text'], "\nToday (2026-12-28) from 19:00: 6.8 to 7.1 °C, rain 0.8 mm (19:00-01:00), snow 2.5 mm (19:00-22:00), rain probability up to 80 %, wind up to 22 km/h"), 'Schnee und Wahrscheinlichkeit: ' . $r['text']);
+$trockeneWerte = array_map(static fn (mixed $w, string $k): mixed => str_starts_with($k, 'HourlyForecastRain_3h') ? 0 : $w, $werte, array_keys($werte));
+$r = frage(['type' => 'weather'], array_combine(array_keys($werte), $trockeneWerte), $jetzt);
+pruefe(str_contains($r['text'], "\nTomorrow (2026-12-29): 6.8 to 8 °C, no rain, wind up to 28 km/h") && !str_contains($r['text'], ' mm'), 'ohne Regen steht es da: ' . $r['text']);
+$r = frage(['type' => 'weather'], ['HourlyForecastRain_3h_01' => 0.04, 'HourlyForecastRain_3h_02' => 0] + $werte, $jetzt);
+pruefe(str_contains($r['text'], 'from 19:00: 6.8 to 7.1 °C, rain 0.1 mm (19:00-22:00)'), 'sehr wenig Regen steht nicht als 0 mm da: ' . $r['text']);
+$r = frage(['type' => 'weather'], $ohne($werte, '/^HourlyForecast(Rain_3h|Snow_3h|Conditions)_/'), $jetzt);
+pruefe(!$r['isError'] && !str_contains($r['text'], 'rain') && str_contains($r['text'], "\nTomorrow (2026-12-29): 6.8 to 8 °C, wind up to 28 km/h.\n"), 'unbekannter Regen heißt nicht „kein Regen“: ' . $r['text']);
+
+// Absagen
+$r = frage(['type' => 'weather'], $werte, $jetzt + 3 * 86400);
+pruefe($r['isError'] && $r['text'] === 'The weather instance holds no coming forecast; its last one ended 2026-12-30 16:00.', 'abgelaufen: ' . $r['text']);
+$r = frage(['type' => 'weather'], $ohne($werte, '/^HourlyForecast/'), $jetzt);
+pruefe($r['isError'] && $r['text'] === 'The weather instance holds no forecast.', 'ohne Vorhersage: ' . $r['text']);
+$r = frage(['type' => 'weather', 'room' => 'Garten', 'period' => 'yesterday'], $werte, $jetzt);
+pruefe($r['isError'] && $r['text'] === 'type=weather gives the coming weather, all days in one answer; leave out room, period.', 'Filter: ' . $r['text']);
+$r = frage(['type' => 'weather', 'hours' => 3], $werte, $jetzt);
+pruefe($r['isError'] && $r['text'] === 'Parameter "hours" only works with type=price.', 'hours gehört zum Preis: ' . $r['text']);
 
 ende('Wettervorhersage');
