@@ -569,8 +569,14 @@ conditions per day and the single steps for the next 48 hours:
 
 Weather and house also go together: for "It is going to rain, are any windows still open?" the assistant asks for both.
 Rain probability and conditions are only part of the answer if they are switched on in the weather instance.
-If the weather instance stops receiving new data, the answer and the self-test say after three to six hours that the forecast
-is outdated.
+
+The "OpenWeatherOneCall" instance works too. The module reads its daily forecast, up to seven days; its count is 0 in the
+weather instance at first. The assistant then does not know at what time of day it rains:
+
+> Tomorrow (2026-12-30): 0.3 to 8.4 °C, no rain, precipitation probability 45 %, wind up to 25 km/h, overcast clouds.
+
+If the weather instance stops receiving new data, the answer and the self-test say that the forecast is outdated: with
+"OpenWeatherData" after three to six hours, with "OpenWeatherOneCall" from three o'clock in the following night.
 
 ### "What is drawing power right now?"
 
@@ -842,8 +848,8 @@ available. **Show protocol** shows the last 200 lines, **Download protocol** dow
   switching off only works with operating state values the module knows (Home Connect, a boolean for "running").
 - The price forecast reads a list with `start`, `end` and `price` per entry, as the Tibber module writes it. Other
   formats and the prices as a chart are not available yet.
-- The weather forecast only reads "OpenWeatherData", not yet "OpenWeatherOneCall" and no other weather modules. There is
-  no card or chart for it, and the assistant does not warn on its own.
+- The weather forecast reads "OpenWeatherData" and "OpenWeatherOneCall", no other weather modules. The hourly forecast of
+  "OpenWeatherOneCall" is still missing. There is no card or chart for it, and the assistant does not warn on its own.
 - Colour as text is not supported yet. The operating mode of a thermostat only works through a variable with an
   action; on Homematic wall thermostats `CONTROL_MODE` has none.
 - A camera gives its stored still image, no live view and no stream. Scaling an image down needs memory, about 45 MB

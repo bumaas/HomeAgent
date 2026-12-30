@@ -748,6 +748,16 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     - Regen über 24 Stunden heißt „ganztägig“ statt „01:00-01:00“.
     - Das Wettermodul schreibt die Abschnitte nacheinander; ein beim Weiterrücken doppelter Zeitpunkt zählt einmal, der vordere gilt.
     - Kurz nach Mitternacht heißt der laufende Abschnitt des Vortags „Jetzt bis 01:00“, sein Wochentag klang wie ein kommender.
+  - **OpenWeatherOneCall, je Tag** (build 336, 30.12.2026): Mitschnitt eines Anwenders mit sieben Tagen, ohne Stunden. Erkannt wird
+    das Wettermodul an den Idents (`DailyForecast…`, `Rain_1h`), nicht an der GUID. Der Zeitpunkt eines Tages ist 12:00
+    Ortszeit (Quelltext des Wettermoduls), ein Abschnitt reicht hier von Mitternacht bis Mitternacht.
+    - Regen und Schnee sind Tagessummen, die Antwort nennt deshalb keine Zeiten, auch nicht „ganztägig“, und die Kopfzeile sagt es.
+    - Die Wahrscheinlichkeit heißt „Niederschlagswahrscheinlichkeit“: Am Schneetag des Mitschnitts stand 0 mm Regen neben 100 %.
+    - Veraltet ist die Vorhersage, wenn der erste Tag nicht mehr der heutige ist, mit drei Stunden Spielraum nach Mitternacht.
+      `LastMeasurement` taugt nicht: Es gilt dem aktuellen Wetter, und ein gescheiterter Abruf nur der Tage ändert es trotzdem.
+    - `DailyForecastWindGust` steht im Mitschnitt unter `WindSpeed`, vermutlich in m/s, und wird nicht gelesen.
+    - Die Stundenvorhersage (`HourlyForecast…_1h`) wartet auf einen Mitschnitt. Bis dahin wird sie übergangen, denn als
+      3-Stunden-Abschnitt gelesen wäre sie falsch.
   - Die Beschreibung sagt ausdrücklich, dass das Modell nicht im Web suchen soll: Der Assistent des Anwenders tat das an einem
     anderen MCP-Server immer. Die Verbindung mit Fenstern oder Strompreis stellt das Modell her, das Modul rechnet nichts dazu.
 - **Preisvorschau** (B118, 05.12.2026): Anlass war der Wunsch, auch die kommenden Preise eines dynamischen Tarifs

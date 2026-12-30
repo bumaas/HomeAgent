@@ -577,8 +577,14 @@ dann je Tag Temperatur, Regen, Wind und Wetterlage und für die nächsten 48 Stu
 
 Wetter und Haus gehen auch zusammen: Bei „Es soll regnen, sind noch Fenster offen?“ fragt der Assistent beides ab.
 Regenwahrscheinlichkeit und Wetterlage stehen nur in der Antwort, wenn sie in der Wetterinstanz eingeschaltet sind.
-Bekommt die Wetterinstanz keine neuen Daten mehr, melden Antwort und Selbsttest nach drei bis sechs Stunden, dass die Vorhersage
-veraltet ist.
+
+Die Instanz „OpenWeatherOneCall“ geht auch. Von ihr liest das Modul die tägliche Vorhersage, bis zu sieben Tage; deren Anzahl
+steht in der Wetterinstanz anfangs auf 0. Zu welcher Tageszeit es regnet, weiß der Assistent dann nicht:
+
+> Morgen (2026-12-30): 0.3 bis 8.4 °C, kein Regen, Niederschlagswahrscheinlichkeit 45 %, Wind bis 25 km/h, Bedeckt.
+
+Bekommt die Wetterinstanz keine neuen Daten mehr, melden Antwort und Selbsttest, dass die Vorhersage veraltet ist: bei
+„OpenWeatherData“ nach drei bis sechs Stunden, bei „OpenWeatherOneCall“ ab drei Uhr in der folgenden Nacht.
 
 ### „Was zieht gerade Strom?“
 
@@ -859,8 +865,9 @@ sie. Tokens und Kopplungscodes stehen nie darin. Abgewiesene Anfragen ohne Anmel
   für „läuft“).
 - Die Preisvorschau liest eine Liste mit `start`, `end` und `price` je Eintrag, wie das Tibber-Modul sie schreibt.
   Andere Formate und die Preise als Diagramm gibt es noch nicht.
-- Die Wettervorhersage liest nur „OpenWeatherData“, noch nicht „OpenWeatherOneCall“ und keine anderen Wettermodule. Eine
-  Karte oder ein Diagramm dazu gibt es nicht, und von sich aus warnt der Assistent nicht.
+- Die Wettervorhersage liest „OpenWeatherData“ und „OpenWeatherOneCall“, keine anderen Wettermodule. Von „OpenWeatherOneCall“
+  fehlt noch die stündliche Vorhersage. Eine Karte oder ein Diagramm dazu gibt es nicht, und von sich aus warnt der
+  Assistent nicht.
 - Farbe als Text geht noch nicht. Die Betriebsart eines Thermostats geht nur über eine Variable mit Aktion;
   bei Homematic-Wandthermostaten hat `CONTROL_MODE` keine.
 - Von einer Kamera gibt es das gespeicherte Standbild, kein Livebild und keinen Stream. Zum Verkleinern braucht ein Bild

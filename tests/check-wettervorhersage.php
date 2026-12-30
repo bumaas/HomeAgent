@@ -223,4 +223,62 @@ pruefe($r['isError'] && $r['text'] === 'type=weather gives the coming weather, a
 $r = frage(['type' => 'weather', 'hours' => 3], $werte, $jetzt);
 pruefe($r['isError'] && $r['text'] === 'Parameter "hours" only works with type=price.', 'hours gehört zum Preis: ' . $r['text']);
 
+/* --- OpenWeatherOneCall: Vorhersage je Tag ---------------------------------------------------------- */
+
+// Mitschnitt eines Anwenders (t/144611 #115). Echt sind alle Werte; angenommen und so benannt sind der Ausfall des Abrufs,
+// Zwischenstände, die Stundenvorhersage und die Tage der Zeitumstellung. Der Zeitpunkt eines Tages ist 12:00 Ortszeit.
+$oneCall = fixture('forum_2026-12-29_wetter-onecall.json');
+$tage = $oneCall['werte'];
+$jetzt = (int)$oneCall['jetzt'];
+$alle = abschnitte($tage, $jetzt);
+pruefe(count($alle) === 7, 'sieben Tage: ' . count($alle));
+pruefe($zeit($alle[0]['start'] ?? null) === '29.12. 00:00' && $zeit($alle[0]['end'] ?? null) === '30.12. 00:00' && $zeit($alle[6]['end'] ?? null) === '05.01. 00:00', 'ein Tag reicht von Mitternacht bis Mitternacht: ' . json_encode($alle[0] ?? $alle));
+pruefe(($alle[3]['tempMin'] ?? null) === 1.25 && ($alle[3]['tempMax'] ?? null) === 4.97 && ($alle[3]['rain'] ?? null) === 2.67 && ($alle[3]['snow'] ?? null) === 4.46 && ($alle[3]['probability'] ?? null) === 100.0
+    && ($alle[3]['wind'] ?? null) === 35.0 && ($alle[3]['text'] ?? null) === 'Regen und Schnee', 'die Werte vom 01.01.: ' . json_encode($alle[3] ?? $alle));
+pruefe($problem($tage, $jetzt) === null, 'am Mitschnitt fehlt nichts: ' . json_encode($problem($tage, $jetzt)));
+
+$r = frage(['type' => 'weather'], $tage, $jetzt);
+$zeilen = explode("\n", $r['text']);
+pruefe(!$r['isError'] && $zeilen[0] === 'Weather forecast from 2026-12-29 to 2027-01-04, only per day, without times of day.', 'Kopfzeile: ' . $zeilen[0]);
+pruefe(($zeilen[1] ?? '') === 'Today (2026-12-29): 4.4 to 8.2 °C, rain 0.2 mm, precipitation probability 21 %, wind up to 11 km/h, Leichter Regen.', 'heute: ' . ($zeilen[1] ?? ''));
+pruefe(($zeilen[2] ?? '') === 'Tomorrow (2026-12-30): 0.3 to 8.4 °C, no rain, precipitation probability 45 %, wind up to 25 km/h, Bedeckt.', 'morgen: ' . ($zeilen[2] ?? ''));
+pruefe(($zeilen[4] ?? '') === 'Friday (2027-01-01): 1.3 to 5 °C, rain 2.7 mm, snow 4.5 mm, precipitation probability 100 %, wind up to 35 km/h, Regen und Schnee.', 'Regen und Schnee: ' . ($zeilen[4] ?? ''));
+pruefe(count($zeilen) === 8 && !str_contains($r['text'], 'all day') && !str_contains($r['text'], 'Steps') && !str_contains($r['text'], 'outdated'), 'je Tag eine Zeile, keine Uhrzeiten: ' . $r['text']);
+$r = frage(['type' => 'weather'], $tage, $jetzt, $de);
+pruefe($r['fehlend'] === [] && str_starts_with($r['text'], 'Wettervorhersage von 2026-12-29 bis 2027-01-04, nur je Tag, ohne Uhrzeiten.') && str_contains($r['text'], "\nMorgen (2026-12-30): 0.3 bis 8.4 °C, kein Regen, Niederschlagswahrscheinlichkeit 45 %, Wind bis 25 km/h, Bedeckt.\n"), 'auf Deutsch: ' . $r['text'] . json_encode($r['fehlend']));
+
+// Abgeschaltete Felder sind unbekannt
+$r = frage(['type' => 'weather'], $ohne($tage, '/^DailyForecast(RainProbability|Conditions)_/'), $jetzt);
+pruefe(!$r['isError'] && str_contains($r['text'], "\nTomorrow (2026-12-30): 0.3 to 8.4 °C, no rain, wind up to 25 km/h.\n"), 'ohne Wahrscheinlichkeit und Wetterlage: ' . $r['text']);
+
+// Angenommen: Der Abruf scheitert. Nach Mitternacht holt das Wettermodul neu, bis 03:00 gilt der gestrige Stand noch
+$r = frage(['type' => 'weather'], $tage, (int)mktime(0, 20, 0, 12, 30, 2026));
+pruefe(!$r['isError'] && str_contains($r['text'], "\nToday (2026-12-30): 0.3 to 8.4 °C") && !str_contains($r['text'], '2026-12-29') && !str_contains($r['text'], 'outdated'), 'kurz nach Mitternacht fällt der Vortag weg, ohne Warnung: ' . $r['text']);
+$r = frage(['type' => 'weather'], $tage, (int)mktime(8, 0, 0, 12, 31, 2026));
+pruefe(!$r['isError'] && str_contains($r['text'], "\nThis forecast is outdated: the weather instance has received no new data since 2026-12-30 00:00 at the latest.\nToday (2026-12-31): "), 'ein alter Stand nennt sein Alter: ' . $r['text']);
+$r = frage(['type' => 'weather'], $tage, (int)mktime(8, 0, 0, 1, 6, 2027));
+pruefe($r['isError'] && $r['text'] === 'The weather instance holds no coming forecast; its last one ended 2027-01-05 00:00.', 'abgelaufen: ' . $r['text']);
+
+// Angenommener Zwischenstand beim Weiterrücken: 00 ist schon der 30.12., 01 noch der alte 30.12.; dazu ein stehen
+// gebliebener Tag am Ende, weil der Abruf weniger Tage lieferte
+$zwischen = ['DailyForecastBegin_00' => $tage['DailyForecastBegin_01'], 'DailyForecastRain_00' => 9.0, 'DailyForecastBegin_06' => $tage['DailyForecastBegin_00'] - 86400] + $tage;
+$doppelt = abschnitte($zwischen, $jetzt + 86400);
+pruefe(array_map(static fn (mixed $a): string => is_array($a) ? $zeit($a['start']) : '-', $doppelt) === ['30.12. 00:00', '31.12. 00:00', '01.01. 00:00', '02.01. 00:00', '03.01. 00:00'] && ($doppelt[0]['rain'] ?? null) === 9.0, 'jeder Tag einmal, der vordere gilt: ' . json_encode($doppelt));
+pruefe(!str_contains(frage(['type' => 'weather'], $zwischen, $jetzt + 86400)['text'], 'outdated'), 'ein alter Tag am Ende macht die Vorhersage nicht veraltet');
+
+// Angenommen: Stundenvorhersage (Felder laut Quelltext des Wettermoduls). Sie wird noch nicht gelesen und darf nicht als
+// 3-Stunden-Abschnitt durchgehen
+$stunden = [];
+for ($i = 0; $i < 6; $i++) {
+    $stunden[sprintf('HourlyForecastBegin_%02d', $i)] = $jetzt - $jetzt % 3600 + $i * 3600;
+    $stunden[sprintf('HourlyForecastTemperature_%02d', $i)] = 5.0;
+    $stunden[sprintf('HourlyForecastRain_1h_%02d', $i)] = 1.0;
+}
+pruefe(abschnitte($stunden + $tage, $jetzt) === $alle && count($alle) === 7, 'mit Stunden bleiben es dieselben sieben Tage');
+pruefe($problem($stunden, $jetzt) === 'empty', 'nur Stunden: keine Vorhersage: ' . json_encode($problem($stunden, $jetzt)));
+
+// Am Tag der Zeitumstellung (28.03.2027, 23 Stunden) bleibt es ein Tag
+$umstellung = abschnitte(['DailyForecastBegin_00' => (int)mktime(12, 0, 0, 3, 28, 2027), 'DailyForecastRain_00' => 1.0], (int)mktime(8, 0, 0, 3, 28, 2027));
+pruefe($zeit($umstellung[0]['start'] ?? null) === '28.03. 00:00' && $zeit($umstellung[0]['end'] ?? null) === '29.03. 00:00', 'Tag der Zeitumstellung: ' . json_encode($umstellung));
+
 ende('Wettervorhersage');

@@ -4783,6 +4783,7 @@ final class WetterInstanz extends IPSModuleStrict
 {
 }
 $wetterMitschnitt = json_decode((string)file_get_contents(__DIR__ . '/fixtures/nuc_2026-12-28_wetter.json'), true, 512, JSON_THROW_ON_ERROR);
+$oneCallMitschnitt = json_decode((string)file_get_contents(__DIR__ . '/fixtures/forum_2026-12-29_wetter-onecall.json'), true, 512, JSON_THROW_ON_ERROR);
 $wetterInstanz = static function (string $modul, string $name): int {
     $id = IPS\ObjectManager::registerObject(1 /* Instance */);
     IPS\InstanceManager::createInstance($id, ['ModuleID' => $modul, 'ModuleName' => $name, 'ModuleType' => 3, 'Class' => WetterInstanz::class]);
@@ -4790,7 +4791,7 @@ $wetterInstanz = static function (string $modul, string $name): int {
     return $id;
 };
 $wetterFeld = array_values(array_filter(flach($formular['elements']), static fn (array $e): bool => ($e['name'] ?? '') === 'WeatherInstanceID'))[0] ?? [];
-pruefe(($wetterFeld['type'] ?? '') === 'SelectInstance' && ($wetterFeld['validModules'] ?? null) === [$wetterMitschnitt['modul']], 'das Formular wählt eine Instanz von OpenWeatherData: ' . json_encode($wetterFeld));
+pruefe(($wetterFeld['type'] ?? '') === 'SelectInstance' && ($wetterFeld['validModules'] ?? null) === [$wetterMitschnitt['modul'], $oneCallMitschnitt['modul']], 'das Formular wählt eine Instanz von OpenWeatherData oder OpenWeatherOneCall: ' . json_encode($wetterFeld));
 pruefe(($uebersetzt['Weather forecast'] ?? '') === 'Wettervorhersage' && ($uebersetzt['Weather instance'] ?? '') === 'Wetterinstanz', 'Bereich und Feld sind übersetzt');
 pruefe(!str_contains($m->RunSelfTest(), 'weather'), 'ohne Wetterinstanz sagt der Selbsttest nichts dazu (schon vorher richtig)');
 $wetterSetzen = static function (int $wert) use ($iid): void {
@@ -4840,6 +4841,20 @@ IPS_ApplyChanges($iid);
 pruefe(str_contains($wetterText(), '"It is going to rain, are any windows still open?" → type=weather, then type=window, active_only=true.'), 'mit Fenster ein Beispiel für beides: ' . $wetterText());
 IPS_SetProperty($iid, 'Devices', $wetterGeraete);
 IPS_ApplyChanges($iid);
+// OpenWeatherOneCall: Vorhersage je Tag, die Tage des Mitschnitts so verschoben, dass der erste heute ist
+$oneCall = $wetterInstanz($oneCallMitschnitt['modul'], 'OneCall');
+$wetterSetzen($oneCall);
+pruefe(in_array($oneCall, $m->GetReferenceList(), true) && str_contains($m->RunSelfTest(), 'Note: the weather instance OneCall (#' . $oneCall . ') holds no forecast; set its count there, 32 for the 3-hour forecast (OpenWeatherData), 7 for the daily forecast (OpenWeatherOneCall)'), 'OneCall ohne Vorhersage: ' . $m->RunSelfTest());
+foreach ($oneCallMitschnitt['werte'] as $ident => $wert) {
+    if (preg_match('/^DailyForecastBegin_(\d\d)$/', $ident, $treffer) === 1) {
+        $wert = mktime(12, 0, 0, (int)date('n'), (int)date('j') + (int)$treffer[1], (int)date('Y'));
+    }
+    $id = variable(is_string($wert) ? VARIABLETYPE_STRING : VARIABLETYPE_FLOAT, is_string($wert) ? $wert : (float)$wert);
+    IPS_SetParent($id, $oneCall);
+    IPS_SetIdent($id, $ident);
+}
+pruefe(!str_contains($m->RunSelfTest(), 'the weather instance'), 'OneCall mit Vorhersage: kein Hinweis: ' . $m->RunSelfTest());
+pruefe(str_contains($m->QueryState('', 'weather', '', false), 'Tomorrow (' . date('Y-m-d', (int)strtotime('tomorrow 12:00')) . '): 0.3 to 8.4 °C, no rain, precipitation probability 45 %, wind up to 25 km/h, Bedeckt.'), 'OneCall über das Modul: ' . $m->QueryState('', 'weather', '', false));
 // Ein anderes Modul (per Skript eingetragen) und eine gelöschte Instanz wirken nicht, gesperrt wird nichts
 $fremd = $wetterInstanz('{11111111-2222-3333-4444-555555555555}', 'Fremd');
 foreach ([$fremd => 'ein anderes Modul', 69997 => 'eine gelöschte Instanz'] as $wetterFalsch => $wetterFall) {
@@ -4853,8 +4868,8 @@ foreach ([0, 1] as $wetterLeer) {
 }
 $wetterSetzen(0);
 pruefe(!in_array('weather', $vorschauSchema()['type']['enum'], true) && !str_contains($wetterText(), 'weather'), 'ohne Wetterinstanz nennt get_state kein type=weather (schon vorher richtig)');
-pruefe(str_contains($klimaHinweis, 'WeatherInstanceID (optional, an OpenWeatherData instance of the module OpenWeatherMap') && str_contains($klimaHinweisDe, 'WeatherInstanceID (optional, eine Instanz OpenWeatherData des Moduls OpenWeatherMap'), 'der Hinweistext nennt die Wetterinstanz');
-foreach (['EINRICHTUNG.md' => ['WeatherInstanceID', 'Wettervorhersage'], 'EINRICHTUNG.en.md' => ['WeatherInstanceID', 'weather forecast'],
+pruefe(str_contains($klimaHinweis, 'WeatherInstanceID (optional, an OpenWeatherData or OpenWeatherOneCall instance of the module OpenWeatherMap') && str_contains($klimaHinweisDe, 'WeatherInstanceID (optional, eine Instanz OpenWeatherData oder OpenWeatherOneCall des Moduls OpenWeatherMap'), 'der Hinweistext nennt die Wetterinstanz');
+foreach (['EINRICHTUNG.md' => ['WeatherInstanceID', 'Wettervorhersage', 'OpenWeatherOneCall'], 'EINRICHTUNG.en.md' => ['WeatherInstanceID', 'weather forecast', 'OpenWeatherOneCall'],
     'README.md' => ['„Wie wird das Wetter morgen?“', 'OpenWeatherData', '`weather`'], 'README.en.md' => ['"What will the weather be like tomorrow?"', 'OpenWeatherData', '`weather`']] as $wetterDatei => $wetterMuster) {
     foreach ($wetterMuster as $muss) {
         pruefe(str_contains((string)file_get_contents(dirname(__DIR__) . '/' . $wetterDatei), $muss), $wetterDatei . ' nennt ' . $muss);
