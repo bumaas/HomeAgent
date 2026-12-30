@@ -578,13 +578,23 @@ dann je Tag Temperatur, Regen, Wind und Wetterlage und für die nächsten 48 Stu
 Wetter und Haus gehen auch zusammen: Bei „Es soll regnen, sind noch Fenster offen?“ fragt der Assistent beides ab.
 Regenwahrscheinlichkeit und Wetterlage stehen nur in der Antwort, wenn sie in der Wetterinstanz eingeschaltet sind.
 
-Die Instanz „OpenWeatherOneCall“ geht auch. Von ihr liest das Modul die tägliche Vorhersage, bis zu sieben Tage; deren Anzahl
-steht in der Wetterinstanz anfangs auf 0. Zu welcher Tageszeit es regnet, weiß der Assistent dann nicht:
+Die Instanz „OpenWeatherOneCall“ geht auch. Von ihr liest das Modul die tägliche Vorhersage (bis zu 7 Tage) und die
+stündliche (bis zu 48 Stunden). Beide Anzahlen stehen in der Wetterinstanz anfangs auf 0. Aus den Tagen kommt je Tag eine
+Zeile:
 
 > Morgen (2026-12-30): 0.3 bis 8.4 °C, kein Regen, Niederschlagswahrscheinlichkeit 45 %, Wind bis 25 km/h, Bedeckt.
 
+Für „Regnet es heute Abend noch?“ braucht der Assistent die Stunden. Er bekommt sie zu Abschnitten von drei Stunden
+zusammengefasst, Regen und Schnee mit der genauen Stunde:
+
+> Abschnitte: 18:00-21:00 4.8 bis 4.9 °C, Regen 1 mm (19:00-21:00), Wind bis 9 km/h, Bedeckt; …
+
+Jede Stunde legt in der Wetterinstanz gut zehn Variablen an. 24 Stunden genügen, wenn Sie nur nach heute und der nächsten
+Nacht fragen.
+
 Bekommt die Wetterinstanz keine neuen Daten mehr, melden Antwort und Selbsttest, dass die Vorhersage veraltet ist: bei
-„OpenWeatherData“ nach drei bis sechs Stunden, bei „OpenWeatherOneCall“ ab drei Uhr in der folgenden Nacht.
+„OpenWeatherData“ nach drei bis sechs Stunden, bei „OpenWeatherOneCall“ für die Tage ab drei Uhr in der folgenden Nacht, für
+die Stunden nach drei bis vier Stunden.
 
 ### „Was zieht gerade Strom?“
 
@@ -865,9 +875,8 @@ sie. Tokens und Kopplungscodes stehen nie darin. Abgewiesene Anfragen ohne Anmel
   für „läuft“).
 - Die Preisvorschau liest eine Liste mit `start`, `end` und `price` je Eintrag, wie das Tibber-Modul sie schreibt.
   Andere Formate und die Preise als Diagramm gibt es noch nicht.
-- Die Wettervorhersage liest „OpenWeatherData“ und „OpenWeatherOneCall“, keine anderen Wettermodule. Von „OpenWeatherOneCall“
-  fehlt noch die stündliche Vorhersage. Eine Karte oder ein Diagramm dazu gibt es nicht, und von sich aus warnt der
-  Assistent nicht.
+- Die Wettervorhersage liest „OpenWeatherData“ und „OpenWeatherOneCall“, keine anderen Wettermodule. Eine Karte oder ein
+  Diagramm dazu gibt es nicht, und von sich aus warnt der Assistent nicht.
 - Farbe als Text geht noch nicht. Die Betriebsart eines Thermostats geht nur über eine Variable mit Aktion;
   bei Homematic-Wandthermostaten hat `CONTROL_MODE` keine.
 - Von einer Kamera gibt es das gespeicherte Standbild, kein Livebild und keinen Stream. Zum Verkleinern braucht ein Bild

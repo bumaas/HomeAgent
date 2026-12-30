@@ -226,7 +226,7 @@ pruefe($r['isError'] && $r['text'] === 'Parameter "hours" only works with type=p
 /* --- OpenWeatherOneCall: Vorhersage je Tag ---------------------------------------------------------- */
 
 // Mitschnitt eines Anwenders (t/144611 #115). Echt sind alle Werte; angenommen und so benannt sind der Ausfall des Abrufs,
-// Zwischenstände, die Stundenvorhersage und die Tage der Zeitumstellung. Der Zeitpunkt eines Tages ist 12:00 Ortszeit.
+// Zwischenstände und die Tage der Zeitumstellung. Der Zeitpunkt eines Tages ist 12:00 Ortszeit.
 $oneCall = fixture('forum_2026-12-29_wetter-onecall.json');
 $tage = $oneCall['werte'];
 $jetzt = (int)$oneCall['jetzt'];
@@ -266,19 +266,92 @@ $doppelt = abschnitte($zwischen, $jetzt + 86400);
 pruefe(array_map(static fn (mixed $a): string => is_array($a) ? $zeit($a['start']) : '-', $doppelt) === ['30.12. 00:00', '31.12. 00:00', '01.01. 00:00', '02.01. 00:00', '03.01. 00:00'] && ($doppelt[0]['rain'] ?? null) === 9.0, 'jeder Tag einmal, der vordere gilt: ' . json_encode($doppelt));
 pruefe(!str_contains(frage(['type' => 'weather'], $zwischen, $jetzt + 86400)['text'], 'outdated'), 'ein alter Tag am Ende macht die Vorhersage nicht veraltet');
 
-// Angenommen: Stundenvorhersage (Felder laut Quelltext des Wettermoduls). Sie wird noch nicht gelesen und darf nicht als
-// 3-Stunden-Abschnitt durchgehen
-$stunden = [];
-for ($i = 0; $i < 6; $i++) {
-    $stunden[sprintf('HourlyForecastBegin_%02d', $i)] = $jetzt - $jetzt % 3600 + $i * 3600;
-    $stunden[sprintf('HourlyForecastTemperature_%02d', $i)] = 5.0;
-    $stunden[sprintf('HourlyForecastRain_1h_%02d', $i)] = 1.0;
-}
-pruefe(abschnitte($stunden + $tage, $jetzt) === $alle && count($alle) === 7, 'mit Stunden bleiben es dieselben sieben Tage');
-pruefe($problem($stunden, $jetzt) === 'empty', 'nur Stunden: keine Vorhersage: ' . json_encode($problem($stunden, $jetzt)));
-
 // Am Tag der Zeitumstellung (28.03.2027, 23 Stunden) bleibt es ein Tag
 $umstellung = abschnitte(['DailyForecastBegin_00' => (int)mktime(12, 0, 0, 3, 28, 2027), 'DailyForecastRain_00' => 1.0], (int)mktime(8, 0, 0, 3, 28, 2027));
 pruefe($zeit($umstellung[0]['start'] ?? null) === '28.03. 00:00' && $zeit($umstellung[0]['end'] ?? null) === '29.03. 00:00', 'Tag der Zeitumstellung: ' . json_encode($umstellung));
+
+/* --- OpenWeatherOneCall: dazu die Stunden ------------------------------------------------------------ */
+
+// Mitschnitt desselben Anwenders (t/144611 #120) mit sechs Stunden. Der Zeitpunkt ist der Beginn der Stunde: Um 18:54 stand
+// 18:00 vorn. Echt sind alle Werte; in den sechs Stunden fällt nichts, Regen, Schnee, Wahrscheinlichkeit, weitere Stunden und
+// Ausfälle sind angenommen.
+$mitStunden = fixture('forum_2026-12-30_wetter-onecall-stunden.json');
+$beides = $mitStunden['werte'];
+$jetzt = (int)$mitStunden['jetzt'];
+$nurStunden = $ohne($beides, '/^DailyForecast/');
+$stunden = abschnitte($nurStunden, $jetzt);
+pruefe(count($stunden) === 6 && $zeit($stunden[0]['start'] ?? null) === '30.12. 18:00' && $zeit($stunden[0]['end'] ?? null) === '30.12. 19:00', 'sechs Stunden, der Zeitpunkt ist ihr Beginn: ' . json_encode($stunden[0] ?? $stunden));
+pruefe(($stunden[5]['tempMin'] ?? null) === 8.25 && ($stunden[5]['tempMax'] ?? null) === 8.25 && ($stunden[5]['rain'] ?? null) === 0.0 && ($stunden[5]['snow'] ?? null) === 0.0 && ($stunden[5]['text'] ?? null) === 'Bedeckt', 'die Werte einer Stunde: ' . json_encode($stunden[5] ?? $stunden));
+pruefe($zeit(abschnitte($nurStunden, $jetzt + 3600)[0]['start'] ?? null) === '30.12. 19:00', 'eine vergangene Stunde fällt weg');
+pruefe($problem($nurStunden, $jetzt) === null && $problem($nurStunden, $jetzt + 86400) === 'stale', 'nur Stunden sind auch eine Vorhersage: ' . json_encode($problem($nurStunden, $jetzt)));
+pruefe($zeit(WeatherForecast::end($beides)) === '06.01. 00:00', 'das Ende ist das des letzten Tages: ' . $zeit(WeatherForecast::end($beides)));
+
+$r = frage(['type' => 'weather'], $beides, $jetzt);
+$zeilen = explode("\n", $r['text']);
+pruefe(!$r['isError'] && $zeilen[0] === 'Weather forecast from 2026-12-30 to 2027-01-05, per day (the whole day, hours already past included) and in 3-hour steps until 2026-12-31 00:00.', 'Kopfzeile: ' . $zeilen[0]);
+pruefe(($zeilen[1] ?? '') === 'Today (2026-12-30): 1 to 8.3 °C, no rain, precipitation probability 0 %, wind up to 25 km/h, Bedeckt.', 'heute aus der Tagesvorhersage: ' . ($zeilen[1] ?? ''));
+pruefe(($zeilen[2] ?? '') === 'Steps: 18:00-21:00 4.8 to 4.9 °C, no rain, wind up to 9 km/h, Bedeckt; 21:00-00:00 5.4 to 8.3 °C, no rain, wind up to 26 km/h, Bedeckt.', 'die Stunden zu Abschnitten zusammengefasst: ' . ($zeilen[2] ?? ''));
+pruefe(count($zeilen) === 9 && str_starts_with($zeilen[3] ?? '', 'Tomorrow (2026-12-31): 3.3 to 10 °C, rain 5.9 mm, snow 2 mm, ') && substr_count($r['text'], 'Steps: ') === 1 && !str_contains($r['text'], 'outdated'), 'die übrigen Tage ohne Abschnitte: ' . $r['text']);
+$r = frage(['type' => 'weather'], $beides, $jetzt, $de);
+pruefe($r['fehlend'] === [] && str_starts_with($r['text'], 'Wettervorhersage von 2026-12-30 bis 2027-01-05, je Tag (der ganze Tag, auch die vergangenen Stunden) und bis 2026-12-31 00:00 in 3-Stunden-Schritten.') && str_contains($r['text'], "\nAbschnitte: 18:00-21:00 4.8 bis 4.9 °C, kein Regen, Wind bis 9 km/h, Bedeckt; "), 'auf Deutsch: ' . $r['text'] . json_encode($r['fehlend']));
+
+// Angenommen: Regen ab 19:00, Schnee um 22:00. „Regnet es heute Abend noch?“ braucht die Stunde
+$nass = ['HourlyForecastRain_1h_01' => 0.4, 'HourlyForecastRain_1h_02' => 0.6, 'HourlyForecastRain_1h_03' => 1.0, 'HourlyForecastRain_1h_04' => 1.0, 'HourlyForecastRain_1h_05' => 1.0,
+    'HourlyForecastSnow_1h_04' => 0.3, 'HourlyForecastRainProbability_03' => 80] + $beides;
+$r = frage(['type' => 'weather'], $nass, $jetzt);
+pruefe(str_contains($r['text'], "\nSteps: 18:00-21:00 4.8 to 4.9 °C, rain 1 mm (19:00-21:00), wind up to 9 km/h, Bedeckt; 21:00-00:00 5.4 to 8.3 °C, rain 3 mm, snow 0.3 mm (22:00-23:00), precipitation probability 80 %, wind up to 26 km/h, Bedeckt.\n"), 'Regen und Schnee mit der Stunde, ohne Zeiten beim ganzen Abschnitt: ' . $r['text']);
+
+// Nur Stunden (die Tage sind abgeschaltet): die Tageszeile entsteht aus ihnen und nennt „ab“
+$r = frage(['type' => 'weather'], $ohne($nass, '/^DailyForecast/'), $jetzt);
+$zeilen = explode("\n", $r['text']);
+pruefe($zeilen[0] === 'Weather forecast from 2026-12-30 18:00 to 2026-12-31 00:00, per day and in 3-hour steps for the next 48 hours.', 'nur Stunden, Kopfzeile: ' . $zeilen[0]);
+pruefe(($zeilen[1] ?? '') === 'Today (2026-12-30) from 18:00: 4.8 to 8.3 °C, rain 4 mm (19:00-00:00), snow 0.3 mm (22:00-23:00), precipitation probability 80 %, wind up to 26 km/h, Bedeckt.' && count($zeilen) === 3, 'nur Stunden, die letzte zählt noch zu heute: ' . $r['text']);
+
+// 48 Stunden (angenommen: die sechs wiederholen sich)
+$voll = $beides;
+foreach ($beides as $ident => $wert) {
+    if (preg_match('/^(HourlyForecast\w+)_(\d\d)$/', $ident, $m) === 1) {
+        for ($i = (int)$m[2] + 6; $i < 48; $i += 6) {
+            $voll[sprintf('%s_%02d', $m[1], $i)] = $m[1] === 'HourlyForecastBegin' ? $beides['HourlyForecastBegin_00'] + $i * 3600 : $wert;
+        }
+    }
+}
+$r = frage(['type' => 'weather'], $voll, $jetzt);
+pruefe(count(abschnitte($voll, $jetzt)) === 55 && substr_count($r['text'], "\nSteps: ") === 3 && substr_count($r['text'], '; ') === 13 && str_contains(explode("\n", $r['text'])[0], 'until 2027-01-01 18:00.'), '48 Stunden: ' . $r['text']);
+pruefe(strlen($r['text']) < 3000, '48 Stunden bleiben kurz: ' . strlen($r['text']) . ' Zeichen');
+// Um 19:10 beginnt der erste Abschnitt mit der laufenden Stunde
+pruefe(str_contains(frage(['type' => 'weather'], $beides, (int)mktime(19, 10, 0, 12, 30, 2026))['text'], "\nSteps: 19:00-21:00 4.9 °C, "), 'der erste Abschnitt beginnt mit der laufenden Stunde');
+// Reicht die Tagesvorhersage kürzer als die Stunden, kommt der Tag aus den Stunden
+$r = frage(['type' => 'weather'], $ohne($voll, '/^DailyForecast\w+_0[1-6]$/'), $jetzt);
+pruefe(str_starts_with($r['text'], 'Weather forecast from 2026-12-30 to 2027-01-01, ') && str_contains($r['text'], "\nTomorrow (2026-12-31): 4.8 to 8.3 °C, no rain, ") && str_contains($r['text'], "\nFriday (2027-01-01) until 18:00: "), 'nur ein Tag und 48 Stunden: ' . $r['text']);
+
+// Zwischenstand beim Weiterrücken und stehen gebliebene Stunde am Ende: jede Stunde einmal, die vordere gilt
+$zwischen = ['HourlyForecastBegin_00' => $beides['HourlyForecastBegin_01'], 'HourlyForecastRain_1h_00' => 9.0, 'HourlyForecastBegin_05' => $beides['HourlyForecastBegin_00'] - 3600] + $nurStunden;
+$doppelt = abschnitte($zwischen, $jetzt);
+pruefe(array_map(static fn (mixed $a): string => is_array($a) ? $zeit($a['start']) : '-', $doppelt) === ['30.12. 19:00', '30.12. 20:00', '30.12. 21:00', '30.12. 22:00'] && ($doppelt[0]['rain'] ?? null) === 9.0, 'jede Stunde einmal: ' . json_encode($doppelt));
+
+// Das Wettermodul ruft Tage und Stunden getrennt ab (API 4.0, eigene Intervalle), eines kann allein ausfallen
+$r = frage(['type' => 'weather'], $voll, (int)mktime(23, 30, 0, 12, 30, 2026));
+pruefe(str_contains($r['text'], "\nThe steps are outdated: the weather instance has received no new hourly forecast since 2026-12-30 19:00 at the latest.\nToday ") && !str_contains($r['text'], 'This forecast is outdated'), 'nur die Stunden sind alt: ' . $r['text']);
+$r = frage(['type' => 'weather'], $voll, (int)mktime(23, 30, 0, 12, 30, 2026), $de);
+pruefe($r['fehlend'] === [] && str_contains($r['text'], "\nDie Abschnitte sind veraltet: Die Wetterinstanz hat spätestens seit 2026-12-30 19:00 keine neue Stundenvorhersage bekommen.\n"), 'auf Deutsch: ' . $r['text']);
+$r = frage(['type' => 'weather'], $beides, (int)mktime(8, 0, 0, 12, 31, 2026));
+pruefe(str_contains($r['text'], "\nThis forecast is outdated: the weather instance has received no new data since 2026-12-31 00:00 at the latest.\nToday (2026-12-31): ") && !str_contains($r['text'], 'Steps') && str_contains($r['text'], 'only per day'), 'beides alt, die Stunden sind vorbei: ' . $r['text']);
+$frisch = $voll;
+for ($i = 0; $i < 48; $i++) {
+    $frisch[sprintf('HourlyForecastBegin_%02d', $i)] = (int)mktime(8, 0, 0, 12, 31, 2026) + $i * 3600;
+}
+$r = frage(['type' => 'weather'], $frisch, (int)mktime(8, 20, 0, 12, 31, 2026));
+pruefe(str_contains($r['text'], "\nThe lines per day are outdated: the weather instance has received no new daily forecast since 2026-12-31 00:00 at the latest.\n") && !str_contains($r['text'], 'steps are outdated'), 'nur die Tage sind alt: ' . $r['text']);
+pruefe(frage(['type' => 'weather'], $frisch, (int)mktime(8, 20, 0, 12, 31, 2026), $de)['fehlend'] === [], 'auf Deutsch ohne fehlenden Text');
+
+// Zeitumstellung am 31.10.2027: die Stunde 02:00 gibt es zweimal
+$herbst = [];
+for ($i = 0; $i < 5; $i++) {
+    $herbst[sprintf('HourlyForecastBegin_%02d', $i)] = (int)gmmktime(22, 0, 0, 10, 30, 2027) + $i * 3600;
+    $herbst[sprintf('HourlyForecastRain_1h_%02d', $i)] = 1.0;
+}
+$r = frage(['type' => 'weather'], $herbst, (int)gmmktime(22, 5, 0, 10, 30, 2027));
+pruefe(count(abschnitte($herbst, (int)gmmktime(22, 5, 0, 10, 30, 2027))) === 5 && str_contains($r['text'], "\nSteps: 00:00-03:00 rain 4 mm; 03:00-04:00 rain 1 mm."), 'doppelte Stunde der Zeitumstellung: ' . $r['text']);
 
 ende('Wettervorhersage');

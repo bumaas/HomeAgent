@@ -7766,7 +7766,7 @@ final class DeviceIndex
         return match (WeatherForecast::problem($values, $now)) {
             'empty' => $this->fail($this->t('The weather instance holds no forecast.')),
             'stale' => $this->fail(sprintf($this->t('The weather instance holds no coming forecast; its last one ended %s.'), date('Y-m-d H:i', (int)WeatherForecast::end($values)))),
-            default => ['text' => WeatherForecast::text(WeatherForecast::slots($values, $now), $now, $this->t(...), WeatherForecast::outdatedSince($values, $now)), 'isError' => false],
+            default => ['text' => WeatherForecast::text(WeatherForecast::slots($values, $now), $now, $this->t(...), WeatherForecast::outdated($values, $now)), 'isError' => false],
         };
     }
 

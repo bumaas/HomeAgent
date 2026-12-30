@@ -4844,7 +4844,7 @@ IPS_ApplyChanges($iid);
 // OpenWeatherOneCall: Vorhersage je Tag, die Tage des Mitschnitts so verschoben, dass der erste heute ist
 $oneCall = $wetterInstanz($oneCallMitschnitt['modul'], 'OneCall');
 $wetterSetzen($oneCall);
-pruefe(in_array($oneCall, $m->GetReferenceList(), true) && str_contains($m->RunSelfTest(), 'Note: the weather instance OneCall (#' . $oneCall . ') holds no forecast; set its count there, 32 for the 3-hour forecast (OpenWeatherData), 7 for the daily forecast (OpenWeatherOneCall)'), 'OneCall ohne Vorhersage: ' . $m->RunSelfTest());
+pruefe(in_array($oneCall, $m->GetReferenceList(), true) && str_contains($m->RunSelfTest(), 'Note: the weather instance OneCall (#' . $oneCall . ') holds no forecast; set its count there, 32 for the 3-hour forecast (OpenWeatherData), 7 for the daily and 48 for the hourly forecast (OpenWeatherOneCall)'), 'OneCall ohne Vorhersage: ' . $m->RunSelfTest());
 foreach ($oneCallMitschnitt['werte'] as $ident => $wert) {
     if (preg_match('/^DailyForecastBegin_(\d\d)$/', $ident, $treffer) === 1) {
         $wert = mktime(12, 0, 0, (int)date('n'), (int)date('j') + (int)$treffer[1], (int)date('Y'));
@@ -4855,6 +4855,27 @@ foreach ($oneCallMitschnitt['werte'] as $ident => $wert) {
 }
 pruefe(!str_contains($m->RunSelfTest(), 'the weather instance'), 'OneCall mit Vorhersage: kein Hinweis: ' . $m->RunSelfTest());
 pruefe(str_contains($m->QueryState('', 'weather', '', false), 'Tomorrow (' . date('Y-m-d', (int)strtotime('tomorrow 12:00')) . '): 0.3 to 8.4 °C, no rain, precipitation probability 45 %, wind up to 25 km/h, Bedeckt.'), 'OneCall über das Modul: ' . $m->QueryState('', 'weather', '', false));
+// Dazu die Stunden des zweiten Mitschnitts, erst vor zehn Stunden stehen geblieben, dann ab der laufenden Stunde
+$oneCallStunden = [];
+foreach (json_decode((string)file_get_contents(__DIR__ . '/fixtures/forum_2026-12-30_wetter-onecall-stunden.json'), true, 512, JSON_THROW_ON_ERROR)['werte'] as $ident => $wert) {
+    if (str_starts_with($ident, 'HourlyForecast')) {
+        $id = variable(is_string($wert) ? VARIABLETYPE_STRING : VARIABLETYPE_FLOAT, is_string($wert) ? $wert : (float)$wert);
+        IPS_SetParent($id, $oneCall);
+        IPS_SetIdent($id, $ident);
+        $oneCallStunden[$ident] = $id;
+    }
+}
+$stundenStellen = static function (int $erste) use ($oneCallStunden): void {
+    for ($i = 0; $i < 6; $i++) {
+        SetValue($oneCallStunden[sprintf('HourlyForecastBegin_%02d', $i)], (float)($erste + $i * 3600));
+    }
+};
+$laufendeStunde = time() - time() % 3600;
+$stundenStellen($laufendeStunde - 10 * 3600);
+pruefe(str_contains($m->RunSelfTest(), 'Note: the hourly forecast of the weather instance OneCall (#' . $oneCall . ') is outdated, it has received no new one since ' . date('Y-m-d H:i', $laufendeStunde - 9 * 3600) . ' at the latest'), 'Selbsttest: nur die Stunden sind veraltet: ' . $m->RunSelfTest());
+$stundenStellen($laufendeStunde);
+pruefe(!str_contains($m->RunSelfTest(), 'weather instance') && str_contains($m->QueryState('', 'weather', '', false), "\nSteps: " . date('H:i', $laufendeStunde) . '-'), 'OneCall mit Tagen und Stunden: ' . $m->QueryState('', 'weather', '', false));
+pruefe(str_contains($klimaHinweis, 'with its 3-hour, daily or hourly forecast') && str_contains($klimaHinweisDe, 'mit ihrer 3-Stunden-, Tages- oder Stundenvorhersage'), 'der Hinweistext nennt die Stundenvorhersage');
 // Ein anderes Modul (per Skript eingetragen) und eine gelöschte Instanz wirken nicht, gesperrt wird nichts
 $fremd = $wetterInstanz('{11111111-2222-3333-4444-555555555555}', 'Fremd');
 foreach ([$fremd => 'ein anderes Modul', 69997 => 'eine gelöschte Instanz'] as $wetterFalsch => $wetterFall) {

@@ -520,10 +520,14 @@ class HomeAgent extends IPSModuleStrict
         } elseif ($weather > 0) {
             $values = $backend->identValues($weather);
             $note = match (WeatherForecast::problem($values, $backend->timestamp())) {
-                'empty' => sprintf($this->Translate('Note: the weather instance %s holds no forecast; set its count there, 32 for the 3-hour forecast (OpenWeatherData), 7 for the daily forecast (OpenWeatherOneCall)'), $named($weather)),
+                'empty' => sprintf($this->Translate('Note: the weather instance %s holds no forecast; set its count there, 32 for the 3-hour forecast (OpenWeatherData), 7 for the daily and 48 for the hourly forecast (OpenWeatherOneCall)'), $named($weather)),
                 'stale' => sprintf($this->Translate('Note: the weather instance %s holds no coming forecast, its last one ended %s'), $named($weather), date('Y-m-d H:i', (int)WeatherForecast::end($values))),
-                default => ($outdated = WeatherForecast::outdatedSince($values, $backend->timestamp())) === null ? null
-                    : sprintf($this->Translate('Note: the forecast of the weather instance %s is outdated, it has received no new data since %s at the latest'), $named($weather), date('Y-m-d H:i', $outdated)),
+                default => ($outdated = WeatherForecast::outdated($values, $backend->timestamp())) === null ? null
+                    : sprintf(match ($outdated['part']) {
+                        'days'  => $this->Translate('Note: the daily forecast of the weather instance %s is outdated, it has received no new one since %s at the latest'),
+                        'steps' => $this->Translate('Note: the hourly forecast of the weather instance %s is outdated, it has received no new one since %s at the latest'),
+                        default => $this->Translate('Note: the forecast of the weather instance %s is outdated, it has received no new data since %s at the latest'),
+                    }, $named($weather), date('Y-m-d H:i', $outdated['since'])),
             };
             if ($note !== null) {
                 $lines[] = $note;

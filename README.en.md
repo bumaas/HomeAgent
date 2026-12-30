@@ -570,13 +570,22 @@ conditions per day and the single steps for the next 48 hours:
 Weather and house also go together: for "It is going to rain, are any windows still open?" the assistant asks for both.
 Rain probability and conditions are only part of the answer if they are switched on in the weather instance.
 
-The "OpenWeatherOneCall" instance works too. The module reads its daily forecast, up to seven days; its count is 0 in the
-weather instance at first. The assistant then does not know at what time of day it rains:
+The "OpenWeatherOneCall" instance works too. The module reads its daily forecast (up to 7 days) and its hourly forecast (up
+to 48 hours). Both counts are 0 in the weather instance at first. The days give one line per day:
 
 > Tomorrow (2026-12-30): 0.3 to 8.4 °C, no rain, precipitation probability 45 %, wind up to 25 km/h, overcast clouds.
 
+For "Is it still going to rain tonight?" the assistant needs the hours. It gets them combined into steps of three hours,
+rain and snow with the exact hour:
+
+> Steps: 18:00-21:00 4.8 to 4.9 °C, rain 1 mm (19:00-21:00), wind up to 9 km/h, overcast clouds; …
+
+Each hour creates a good ten variables in the weather instance. 24 hours are enough if you only ask about today and the
+coming night.
+
 If the weather instance stops receiving new data, the answer and the self-test say that the forecast is outdated: with
-"OpenWeatherData" after three to six hours, with "OpenWeatherOneCall" from three o'clock in the following night.
+"OpenWeatherData" after three to six hours, with "OpenWeatherOneCall" from three o'clock in the following night for the days
+and after three to four hours for the hours.
 
 ### "What is drawing power right now?"
 
@@ -848,8 +857,8 @@ available. **Show protocol** shows the last 200 lines, **Download protocol** dow
   switching off only works with operating state values the module knows (Home Connect, a boolean for "running").
 - The price forecast reads a list with `start`, `end` and `price` per entry, as the Tibber module writes it. Other
   formats and the prices as a chart are not available yet.
-- The weather forecast reads "OpenWeatherData" and "OpenWeatherOneCall", no other weather modules. The hourly forecast of
-  "OpenWeatherOneCall" is still missing. There is no card or chart for it, and the assistant does not warn on its own.
+- The weather forecast reads "OpenWeatherData" and "OpenWeatherOneCall", no other weather modules. There is no card or chart
+  for it, and the assistant does not warn on its own.
 - Colour as text is not supported yet. The operating mode of a thermostat only works through a variable with an
   action; on Homematic wall thermostats `CONTROL_MODE` has none.
 - A camera gives its stored still image, no live view and no stream. Scaling an image down needs memory, about 45 MB

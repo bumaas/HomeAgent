@@ -292,7 +292,7 @@ Alle tragen `openWorldHint: false`. Regeln, die nicht offensichtlich sind:
   Platzhalter), Einheit vom Strompreis, auch ohne Bilanz. `get_state` mit `type=price` (`priceForecast`, ohne Raum, Name und
   Zeitraum), `hours`: je Tag das günstigste Fenster an einer Preisgrenze; Absage und Selbsttest über `forecastProblem`. Test `check-preisvorschau.php`.
 - **Wettervorhersage** (`WeatherInstanceID`, B21): Instanz aus `WeatherForecast::MODULES`, gelesen nach Idents (`identValues`); der Zeitpunkt eines
-  Abschnitts ist sein Ende, bei OpenWeatherOneCall (nur je Tag, ohne Zeiten) 12:00 des Tages, ein fehlendes Feld unbekannt, nicht 0; alte Daten nennen ihr Alter (`outdatedSince`). `get_state` mit `type=weather` (ohne Filter): je Tag eine Zeile, Abschnitte für
+  Abschnitts ist sein Ende, bei OpenWeatherOneCall 12:00 des Tages bzw. Beginn der Stunde, ein fehlendes Feld unbekannt, nicht 0; alte Daten nennen ihr Alter (`outdated`, Tage und Stunden getrennt). `get_state` mit `type=weather` (ohne Filter): je Tag eine Zeile, Abschnitte für
   48 Stunden; die Beschreibung sagt „do not search the web“, sonst tut es das Modell. Test `check-wettervorhersage.php`.
 - **Plausibilität der Zähler im Selbsttest** (`counterJumps`): erst die Gesamtprobe, dann je Monat Summe gegen Zuwachs des
   Zählerstands (`counterReadings`); die Schwellen (2 kWh, ein Fünftel des Medians, drei Viertel, zwei Mediane,

@@ -755,9 +755,17 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
     - Die Wahrscheinlichkeit heißt „Niederschlagswahrscheinlichkeit“: Am Schneetag des Mitschnitts stand 0 mm Regen neben 100 %.
     - Veraltet ist die Vorhersage, wenn der erste Tag nicht mehr der heutige ist, mit drei Stunden Spielraum nach Mitternacht.
       `LastMeasurement` taugt nicht: Es gilt dem aktuellen Wetter, und ein gescheiterter Abruf nur der Tage ändert es trotzdem.
-    - `DailyForecastWindGust` steht im Mitschnitt unter `WindSpeed`, vermutlich in m/s, und wird nicht gelesen.
-    - Die Stundenvorhersage (`HourlyForecast…_1h`) wartet auf einen Mitschnitt. Bis dahin wird sie übergangen, denn als
-      3-Stunden-Abschnitt gelesen wäre sie falsch.
+    - `DailyForecastWindGust` wird nicht gelesen, sie steht in m/s: Dieselbe Böe war als Tageswert 16,47 und als Stundenwert
+      59,29 km/h (Mitschnitt vom 30.12.2026).
+  - **OpenWeatherOneCall, je Stunde** (build 337, 30.12.2026): Mitschnitt desselben Anwenders mit sechs Stunden, ohne
+    Niederschlag; Regen, Schnee und Wahrscheinlichkeit je Stunde sind im Test angenommen.
+    - Der Zeitpunkt ist der Beginn der Stunde: Um 18:54 stand 18:00 vorn, abgerufen um 18:45. Bei OpenWeatherData ist es das Ende.
+    - Tage und Stunden zusammen: Die Tageszeile kommt aus der Tagesvorhersage. Sie gilt für den ganzen Tag, auch für den schon
+      vergangenen Teil, das sagt die Kopfzeile. Fehlt die Tagesvorhersage für einen Tag, entsteht die Zeile aus den Stunden.
+    - 48 einzelne Stunden wären rund dreimal so lang. Zusammengefasst wird zu drei Stunden der Uhr, Regen und Schnee nennen
+      darin die genaue Stunde; „0 %“ entfällt im Abschnitt.
+    - Unter der API 4.0 ruft das Wettermodul Tage und Stunden getrennt ab, mit eigenen Intervallen. `outdated` nennt deshalb,
+      welcher Teil alt ist (`days`, `steps`, `all`).
   - Die Beschreibung sagt ausdrücklich, dass das Modell nicht im Web suchen soll: Der Assistent des Anwenders tat das an einem
     anderen MCP-Server immer. Die Verbindung mit Fenstern oder Strompreis stellt das Modell her, das Modul rechnet nichts dazu.
 - **Preisvorschau** (B118, 05.12.2026): Anlass war der Wunsch, auch die kommenden Preise eines dynamischen Tarifs
