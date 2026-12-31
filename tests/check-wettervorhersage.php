@@ -239,13 +239,13 @@ pruefe($problem($tage, $jetzt) === null, 'am Mitschnitt fehlt nichts: ' . json_e
 
 $r = frage(['type' => 'weather'], $tage, $jetzt);
 $zeilen = explode("\n", $r['text']);
-pruefe(!$r['isError'] && $zeilen[0] === 'Weather forecast from 2026-12-29 to 2027-01-04, only per day, without times of day.', 'Kopfzeile: ' . $zeilen[0]);
+pruefe(!$r['isError'] && $zeilen[0] === 'Weather forecast from 2026-12-29 to 2027-01-04, only per day (the whole day, hours already past included), without times of day.', 'Kopfzeile: ' . $zeilen[0]);
 pruefe(($zeilen[1] ?? '') === 'Today (2026-12-29): 4.4 to 8.2 °C, rain 0.2 mm, precipitation probability 21 %, wind up to 11 km/h, Leichter Regen.', 'heute: ' . ($zeilen[1] ?? ''));
 pruefe(($zeilen[2] ?? '') === 'Tomorrow (2026-12-30): 0.3 to 8.4 °C, no rain, precipitation probability 45 %, wind up to 25 km/h, Bedeckt.', 'morgen: ' . ($zeilen[2] ?? ''));
 pruefe(($zeilen[4] ?? '') === 'Friday (2027-01-01): 1.3 to 5 °C, rain 2.7 mm, snow 4.5 mm, precipitation probability 100 %, wind up to 35 km/h, Regen und Schnee.', 'Regen und Schnee: ' . ($zeilen[4] ?? ''));
 pruefe(count($zeilen) === 8 && !str_contains($r['text'], 'all day') && !str_contains($r['text'], 'Steps') && !str_contains($r['text'], 'outdated'), 'je Tag eine Zeile, keine Uhrzeiten: ' . $r['text']);
 $r = frage(['type' => 'weather'], $tage, $jetzt, $de);
-pruefe($r['fehlend'] === [] && str_starts_with($r['text'], 'Wettervorhersage von 2026-12-29 bis 2027-01-04, nur je Tag, ohne Uhrzeiten.') && str_contains($r['text'], "\nMorgen (2026-12-30): 0.3 bis 8.4 °C, kein Regen, Niederschlagswahrscheinlichkeit 45 %, Wind bis 25 km/h, Bedeckt.\n"), 'auf Deutsch: ' . $r['text'] . json_encode($r['fehlend']));
+pruefe($r['fehlend'] === [] && str_starts_with($r['text'], 'Wettervorhersage von 2026-12-29 bis 2027-01-04, nur je Tag (der ganze Tag, auch die vergangenen Stunden), ohne Uhrzeiten.') && str_contains($r['text'], "\nMorgen (2026-12-30): 0.3 bis 8.4 °C, kein Regen, Niederschlagswahrscheinlichkeit 45 %, Wind bis 25 km/h, Bedeckt.\n"), 'auf Deutsch: ' . $r['text'] . json_encode($r['fehlend']));
 
 // Abgeschaltete Felder sind unbekannt
 $r = frage(['type' => 'weather'], $ohne($tage, '/^DailyForecast(RainProbability|Conditions)_/'), $jetzt);
@@ -344,6 +344,13 @@ for ($i = 0; $i < 48; $i++) {
 $r = frage(['type' => 'weather'], $frisch, (int)mktime(8, 20, 0, 12, 31, 2026));
 pruefe(str_contains($r['text'], "\nThe lines per day are outdated: the weather instance has received no new daily forecast since 2026-12-31 00:00 at the latest.\n") && !str_contains($r['text'], 'steps are outdated'), 'nur die Tage sind alt: ' . $r['text']);
 pruefe(frage(['type' => 'weather'], $frisch, (int)mktime(8, 20, 0, 12, 31, 2026), $de)['fehlend'] === [], 'auf Deutsch ohne fehlenden Text');
+
+// Review 30.12.2026, Befund 2: Ist kein gespeicherter Tag mehr übrig, kommen die Tageszeilen aus den frischen Stunden und sind
+// nicht veraltet (angenommen: eine Anzahl von einem Tag, dessen Abruf ausfiel). Der Selbsttest meldet die Tage weiter
+$ohneTage = $ohne($frisch, '/^DailyForecast\w+_0[1-6]$/');
+$r = frage(['type' => 'weather'], $ohneTage, (int)mktime(8, 20, 0, 12, 31, 2026));
+pruefe(!$r['isError'] && str_contains($r['text'], "\nToday (2026-12-31) from 08:00: ") && !str_contains($r['text'], 'outdated'), 'Tageszeilen aus frischen Stunden heißen nicht veraltet: ' . $r['text']);
+pruefe((WeatherForecast::outdated($ohneTage, (int)mktime(8, 20, 0, 12, 31, 2026))['part'] ?? null) === 'days', 'für den Selbsttest bleiben die Tage veraltet (schon vorher richtig)');
 
 // Zeitumstellung am 31.10.2027: die Stunde 02:00 gibt es zweimal
 $herbst = [];

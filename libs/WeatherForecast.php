@@ -110,13 +110,13 @@ final class WeatherForecast
         }
         ksort($days);
         $lines = [match (true) {
-            // Ganze Tage kennen keine Uhrzeiten
-            $steps === []     => sprintf($t('Weather forecast from %s to %s, only per day, without times of day.'), array_key_first($days), array_key_last($days)),
+            // Ganze Tage kennen keine Uhrzeiten; Mengen und Temperaturen gelten auch für die schon vergangenen Stunden von heute
+            $steps === []     => sprintf($t('Weather forecast from %s to %s, only per day (the whole day, hours already past included), without times of day.'), array_key_first($days), array_key_last($days)),
             $wholeDays === [] => sprintf($t('Weather forecast from %s to %s, per day and in 3-hour steps for the next %d hours.'), date('Y-m-d H:i', $first['start']), date('Y-m-d H:i', $last['end']), self::STEP_HOURS),
-            // Mengen und Temperaturen der Tageszeile gelten auch für die schon vergangenen Stunden von heute
             default           => sprintf($t('Weather forecast from %s to %s, per day (the whole day, hours already past included) and in 3-hour steps until %s.'), array_key_first($days), array_key_last($days), date('Y-m-d H:i', $last['end'])),
         }];
-        if ($outdated !== null) {
+        // Ohne gespeicherten kommenden Tag stammen die Tageszeilen aus den aktuellen Stunden; den Ausfall der Tage nennt der Selbsttest
+        if ($outdated !== null && !($outdated['part'] === 'days' && $wholeDays === [])) {
             $lines[] = sprintf(match ($outdated['part']) {
                 'days'  => $t('The lines per day are outdated: the weather instance has received no new daily forecast since %s at the latest.'),
                 'steps' => $t('The steps are outdated: the weather instance has received no new hourly forecast since %s at the latest.'),

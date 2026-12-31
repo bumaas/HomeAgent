@@ -542,7 +542,7 @@
             "Steps: %s.": "Abschnitte: %s.",
             "Now until %s": "Jetzt bis %s",
             "all day": "ganztägig",
-            "Weather forecast from %s to %s, only per day, without times of day.": "Wettervorhersage von %s bis %s, nur je Tag, ohne Uhrzeiten.",
+            "Weather forecast from %s to %s, only per day (the whole day, hours already past included), without times of day.": "Wettervorhersage von %s bis %s, nur je Tag (der ganze Tag, auch die vergangenen Stunden), ohne Uhrzeiten.",
             "precipitation probability %s %%": "Niederschlagswahrscheinlichkeit %s %%",
             "Weather forecast from %s to %s, per day (the whole day, hours already past included) and in 3-hour steps until %s.": "Wettervorhersage von %s bis %s, je Tag (der ganze Tag, auch die vergangenen Stunden) und bis %s in 3-Stunden-Schritten.",
             "The lines per day are outdated: the weather instance has received no new daily forecast since %s at the latest.": "Die Tageszeilen sind veraltet: Die Wetterinstanz hat spätestens seit %s keine neue Tagesvorhersage bekommen.",

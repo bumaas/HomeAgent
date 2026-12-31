@@ -766,6 +766,8 @@ Ergänzt wird jeder Eintrag beim Abschnitt seines Themas. Namen aus dem Forum si
       darin die genaue Stunde; „0 %“ entfällt im Abschnitt.
     - Unter der API 4.0 ruft das Wettermodul Tage und Stunden getrennt ab, mit eigenen Intervallen. `outdated` nennt deshalb,
       welcher Teil alt ist (`days`, `steps`, `all`).
+    - Review 30.12.2026 (build 338): Auch die Kopfzeile nur mit Tagen sagt, dass „heute“ die vergangenen Stunden enthält. Ist kein
+      gespeicherter Tag mehr übrig, kommen die Tageszeilen aus frischen Stunden; „veraltet“ meldet dann nur der Selbsttest.
   - Die Beschreibung sagt ausdrücklich, dass das Modell nicht im Web suchen soll: Der Assistent des Anwenders tat das an einem
     anderen MCP-Server immer. Die Verbindung mit Fenstern oder Strompreis stellt das Modell her, das Modul rechnet nichts dazu.
 - **Preisvorschau** (B118, 05.12.2026): Anlass war der Wunsch, auch die kommenden Preise eines dynamischen Tarifs
